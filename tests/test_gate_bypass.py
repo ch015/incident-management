@@ -55,4 +55,4 @@ def test_flipping_a_fact_back_keeps_the_step_gated(store, small_playbook):
     # Still resolvable: the step stays completable once it has applied.
     e.complete_step("contain-c", actor="a1")
     assert e.request_transition(Phase.ERADICATION, actor="a1").allowed
-    assert replay("case-t", store.events("case-t"), small_playbook).gate_violations == []
+    assert replay("case-t", store.events("case-t"), small_playbook).violations == []

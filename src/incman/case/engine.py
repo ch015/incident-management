@@ -25,7 +25,7 @@ from ..core.event import Event
 from ..core.store import EventStore
 from ..playbook.model import Playbook
 from .phases import Phase, classify_transition
-from .state import CaseState, ReplayError, apply, replay
+from .state import CaseState, ReplayError, apply, replay, same_person
 
 GATE_MODES = ("none", "soft", "hard")
 
@@ -153,7 +153,7 @@ class CaseEngine:
         self._require_open_step(step_id)
         if not reason.strip():
             raise CaseError("a skip needs a reason")
-        if not approved_by.strip() or approved_by == actor:
+        if not approved_by.strip() or same_person(approved_by, actor):
             raise CaseError("a skip needs an approver other than the actor")
         step = self._require_playbook().step(step_id)
         return self._emit(

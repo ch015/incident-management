@@ -20,7 +20,8 @@ def written(tmp_path):
     db, anchors = tmp_path / "src.sqlite", tmp_path / "anchors.jsonl"
     sink = HeadAnchorSink(anchors, interval=8)
     with EventStore(db, mac=HmacSigner(KEY), observers=[sink]) as s:
-        events = [s.append(CASE, "note_added", "a1", {"i": i}, record_time=T0 + i) for i in range(27)]
+        events = [s.append(CASE, "case_opened", "a1", {"title": "t", "gate": "none"}, record_time=T0)]
+        events += [s.append(CASE, "note_added", "a1", {"text": f"n{i}"}, record_time=T0 + i) for i in range(1, 27)]
     sink.checkpoint(events[-1])
     return db, anchors
 

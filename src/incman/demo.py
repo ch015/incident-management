@@ -18,6 +18,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .case.engine import CaseEngine
+from .case.state import replay
 from .case.phases import Phase
 from .core.anchor import HeadAnchorSink, HmacSigner, read_anchors
 from .core.clock import MINUTE, VirtualClock
@@ -158,6 +159,7 @@ def run_demo(
         "skipped_steps": sorted(state.skipped),
         "open_applicable_steps": omitted,
         "verify_ok": report.ok,
+        "replay_violations": len(replay(case_id, events, playbook).violations),
     }
     (out / "summary.json").write_text(json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return DemoResult(case_id, out, report, info)

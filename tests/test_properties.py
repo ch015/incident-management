@@ -99,7 +99,7 @@ def test_hard_gate_cannot_be_bypassed(script):
     with EventStore(":memory:") as store:
         engine = run(store, "hard", script, check)
         state = replay("case-p", store.events("case-p"), PLAYBOOK)
-        assert state.gate_violations == []
+        assert state.violations == [] and engine.state.violations == []
         if state.closed:
             assert state.unresolved_critical(PLAYBOOK, Phase.POST_INCIDENT) == []
         assert engine.state == state
@@ -115,6 +115,7 @@ def test_projection_is_complete_and_ordered(script, gate):
         assert [(e.event_time, e.seq) for e in entries] == sorted((e.event_time, e.seq) for e in entries)
         assert all(e.lag_ms >= 0 for e in entries)
         assert verify_records("case-p", store.raw_records("case-p")).ok
+        assert replay("case-p", events, PLAYBOOK).violations == []  # engine never writes a rule breach
 
 
 @given(actions, st.sampled_from(["none", "soft", "hard"]))

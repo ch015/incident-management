@@ -2,9 +2,24 @@
 
 ``apply(state, event)`` is the only way state changes, both while the engine
 runs and when a log is replayed, so live state and replayed state cannot
-drift apart. During replay the reducer also re-checks the gate rule and
-records ``gate_violations`` for any forward move that a hard gate should have
-refused (for example a hand-written event).
+drift apart.
+
+The reducer is strict (IMPL-REVIEW I-M5). It re-checks every rule the engine
+enforces and records each breach in ``violations`` as ``(seq, code)``
+instead of raising, so one replay reports every problem. An event that breaks
+a structural rule has no effect on state; a gate bypass is applied (it is
+what the log says happened) and recorded. Codes:
+
+``seq_out_of_order``, ``not_opened``, ``duplicate_case_opened``,
+``event_after_close``, ``unknown_event_type``, ``malformed_payload``,
+``unknown_step``, ``step_not_applicable``, ``step_already_resolved``,
+``skip_without_approval``, ``invalid_transition``, ``gate_bypass_hard``,
+``gate_bypass_soft`` (forward move past open critical steps without a
+recorded confirmation, I-m9), ``open_critical_mismatch`` (the payload's list
+of open critical steps differs from the recomputed one).
+
+``ReplayError`` is raised only for a wrong or missing playbook, which is a
+caller error rather than a property of the log.
 """
 
 from __future__ import annotations
@@ -14,7 +29,7 @@ from typing import Any
 
 from ..core.event import Event
 from ..playbook.model import Playbook, Step
-from .phases import Phase
+from .phases import Phase, TransitionError, classify_transition
 
 
 @dataclass
@@ -34,9 +49,13 @@ class CaseState:
     regressions: int = 0
     gate_warnings: int = 0
     gate_blocks: int = 0
-    gate_violations: list[int] = field(default_factory=list)
+    violations: list[tuple[int, str]] = field(default_factory=list)
     ever_applicable: set[str] = field(default_factory=set)
     last_seq: int = -1
+
+    @property
+    def gate_violations(self) -> list[int]:
+        return [seq for seq, code in self.violations if code.startswith("gate_bypass")]
 
     def resolved(self, step_id: str) -> bool:
         return step_id in self.completed or step_id in self.skipped
@@ -68,16 +87,95 @@ class ReplayError(ValueError):
     pass
 
 
+KNOWN_TYPES = frozenset(
+    {
+        "case_opened",
+        "assigned",
+        "signal_received",
+        "note_added",
+        "observable_added",
+        "fact_set",
+        "step_completed",
+        "step_skipped",
+        "gate_warning",
+        "gate_blocked",
+        "phase_changed",
+        "case_closed",
+    }
+)
+
+
+def same_person(a: str, b: str) -> bool:
+    """Actor IDs are compared ignoring case and surrounding space (IMPL-REVIEW I-m8)."""
+    return a.strip().casefold() == b.strip().casefold()
+
+
+class _Violation(Exception):
+    def __init__(self, code: str) -> None:
+        self.code = code
+
+
+def _check_forward(state: CaseState, playbook: Playbook | None, up_to: Phase, p: dict[str, Any], seq: int) -> None:
+    unresolved = state.unresolved_critical(playbook, up_to)
+    if unresolved and state.gate == "hard":
+        state.violations.append((seq, "gate_bypass_hard"))
+    elif unresolved and state.gate == "soft" and p.get("confirmed") is not True:
+        state.violations.append((seq, "gate_bypass_soft"))
+    elif list(p.get("open_critical", [])) != unresolved:
+        state.violations.append((seq, "open_critical_mismatch"))
+
+
+def _apply_step(state: CaseState, event: Event, playbook: Playbook | None, skipped: bool) -> None:
+    p = event.payload
+    step_id = p["step_id"]
+    if skipped:
+        reason, approver = p["reason"], p["approved_by"]
+        if not isinstance(reason, str) or not isinstance(approver, str):
+            raise TypeError("reason and approved_by must be strings")
+    if playbook is None or not playbook.has_step(step_id):
+        raise _Violation("unknown_step")
+    if not state.in_scope(playbook.step(step_id)):
+        raise _Violation("step_not_applicable")
+    if state.resolved(step_id):
+        raise _Violation("step_already_resolved")
+    if skipped:
+        if not reason.strip() or not approver.strip() or same_person(approver, event.actor):
+            raise _Violation("skip_without_approval")
+        state.skipped[step_id] = {"reason": reason, "approved_by": approver, "seq": event.seq}
+    else:
+        state.completed[step_id] = event.seq
+
+
 def apply(state: CaseState, event: Event, playbook: Playbook | None) -> CaseState:
+    seq = event.seq
+    if seq != state.last_seq + 1:
+        state.violations.append((seq, "seq_out_of_order"))
+    state.last_seq = max(state.last_seq, seq)
+    try:
+        _apply(state, event, playbook)
+    except _Violation as v:
+        state.violations.append((seq, v.code))
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        if isinstance(exc, ReplayError):
+            raise
+        state.violations.append((seq, "malformed_payload"))
+    return state
+
+
+def _apply(state: CaseState, event: Event, playbook: Playbook | None) -> None:
     p = event.payload
     t = event.type
-    if event.seq != state.last_seq + 1:
-        raise ReplayError(f"expected seq {state.last_seq + 1}, got {event.seq}")
-    state.last_seq = event.seq
+    if t not in KNOWN_TYPES:
+        raise _Violation("unknown_event_type")
     if t == "case_opened":
+        if state.opened or event.seq != 0:
+            raise _Violation("duplicate_case_opened")
+        gate = p.get("gate", "none")
+        if gate not in ("none", "soft", "hard"):
+            raise ValueError("unknown gate mode")
         state.opened = True
         state.title = p.get("title", "")
-        state.gate = p.get("gate", "none")
+        state.gate = gate
         state.playbook_id = p.get("playbook_id")
         state.playbook_sha256 = p.get("playbook_sha256")
         if state.playbook_sha256 is not None and playbook is None:
@@ -88,15 +186,23 @@ def apply(state: CaseState, event: Event, playbook: Playbook | None) -> CaseStat
         if playbook is not None and state.playbook_sha256 not in (None, playbook.sha256):
             raise ReplayError("playbook does not match the one recorded at case_opened")
         state.note_applicable(playbook)
-    elif t == "assigned":
-        state.assignee = p["assignee"]
+        return
+    if not state.opened:
+        raise _Violation("not_opened")
+    if state.closed:
+        raise _Violation("event_after_close")
+    if t == "assigned":
+        state.assignee = str(p["assignee"])
     elif t == "fact_set":
-        state.facts[p["name"]] = p["value"]
+        name, value = p["name"], p["value"]
+        if not isinstance(name, str) or not isinstance(value, (str, int, bool)):
+            raise TypeError("fact name/value")
+        state.facts[name] = value
         state.note_applicable(playbook)
     elif t == "step_completed":
-        state.completed[p["step_id"]] = event.seq
+        _apply_step(state, event, playbook, skipped=False)
     elif t == "step_skipped":
-        state.skipped[p["step_id"]] = {"reason": p["reason"], "approved_by": p["approved_by"], "seq": event.seq}
+        _apply_step(state, event, playbook, skipped=True)
     elif t == "gate_warning":
         state.gate_warnings += 1
     elif t == "gate_blocked":
@@ -104,17 +210,21 @@ def apply(state: CaseState, event: Event, playbook: Playbook | None) -> CaseStat
     elif t == "phase_changed":
         source, target = Phase(p["from"]), Phase(p["to"])
         if source != state.phase:
-            raise ReplayError(f"phase_changed from {source.value} but case is in {state.phase.value}")
-        if target.index < source.index:
+            raise _Violation("invalid_transition")
+        try:
+            direction = classify_transition(source, target)
+        except TransitionError:
+            raise _Violation("invalid_transition") from None
+        if direction == "backward":
             state.regressions += 1
-        elif state.gate == "hard" and state.unresolved_critical(playbook, source):
-            state.gate_violations.append(event.seq)
+        else:
+            _check_forward(state, playbook, source, p, event.seq)
         state.phase = target
     elif t == "case_closed":
-        if state.gate == "hard" and state.unresolved_critical(playbook, Phase.POST_INCIDENT):
-            state.gate_violations.append(event.seq)
+        if state.phase != Phase.POST_INCIDENT:
+            raise _Violation("invalid_transition")
+        _check_forward(state, playbook, Phase.POST_INCIDENT, p, event.seq)
         state.closed = True
-    return state
 
 
 def replay(case_id: str, events: list[Event], playbook: Playbook | None = None) -> CaseState:
