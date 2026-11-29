@@ -194,7 +194,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file")
     p.set_defaults(func=cmd_playbook)
 
-    p = sub.add_parser("tamper", help="write a tampered copy of a store (verifier check, K1/K2/K9 x A0/A1)")
+    p = sub.add_parser(
+        "tamper",
+        help="write a tampered copy of a store (verifier check, K1/K2/K7/K9 x A0/A1)",
+        description=(
+            "Write a tampered copy for checking the verifier. K1 = --mode edit, K2 = --mode delete, "
+            "K9 = --mode truncate, K7 (full rewrite) = --mode edit --seq 0 --recompute. "
+            "Without --recompute the attacker is A0, with it A1. Anchors and keys are never touched."
+        ),
+    )
     p.add_argument("db")
     p.add_argument("--out", required=True, help="new file to write; must not exist")
     p.add_argument("--case", required=True)
