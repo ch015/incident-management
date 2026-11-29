@@ -1,7 +1,7 @@
 # incident-management 설계 문서 (DESIGN.md)
 
-- 상태: **초안 v0.1-rc (코드 없음)** — 독립 검토 반영본. 
-- 작성일: 2026-11-29 (개정 2026-11-29, 보강 2026-11-29: 남은 미확인 항목 재확인과 비용 추정 추가)
+- 상태: **v0.1 구현(엔진 핵심)** — 설계는 독립 검토 반영본(v0.1-rc)을 바탕으로 한다. v0.1 구현 범위와 설계와 달라진 점은 §13 v0.1과 §8.4에 적었다. 
+- 작성일: 2026-11-29 (개정 2026-11-29, 보강 2026-11-29: 남은 미확인 항목 재확인과 비용 추정 추가, v0.1 구현 반영 2026-11-29)
 - 라이선스: MIT (본 저장소의 코드와 문서. 외부 표준·스키마·데이터는 각자의 라이선스를 따른다. §4 참조)
 
 > **사실 확인 표기 규칙**
@@ -66,7 +66,7 @@
 ### 3.1 범위 (In scope)
 
 - **사건 엔진**: 사건(case) 생성, 상태 전이(6단계), 담당자 배정, 작업(task), 관찰(observable), 메모를 모두 **append-only 이벤트 로그**로 기록한다. 현재 상태와 타임라인은 이 로그의 투영(projection)이다.
-- **플레이북-as-code**: 사람이 쓰기 쉬운 YAML 작성 형식 → CACAO 2.0 JSON으로 컴파일. v0.1은 workflow step 중 `start`, `end`, `action`, `parallel`, `if-condition`만 지원하고, `while-condition`, `switch-condition`, `playbook-action`은 v0.5 이후 확장한다(§13). 명령 유형은 `manual`(사람이 수행하는 단계)만 쓴다.
+- **플레이북-as-code**: 사람이 쓰기 쉬운 YAML 작성 형식 → CACAO 2.0 JSON으로 컴파일. v0.1은 workflow step 중 `start`, `end`, `action`, `parallel`, `if-condition`만 지원하고, `while-condition`, `switch-condition`, `playbook-action`은 v0.5 이후 확장한다(§13). 명령 유형은 `manual`(사람이 수행하는 단계)만 쓴다. **v0.1 구현 상태**: YAML 작성 형식 v0(`action` 단계, 선후 관계 `after`로 표현하는 병렬 분기, 단일 등식 조건 `when`)과 내부 그래프까지 구현했다. `when`은 `if-condition`의 단순 대체다. CACAO 2.0 JSON 컴파일·내보내기는 v0.5로 미룬다(§8.4).
 - **게이트**: soft(경고·확인 요구)와 hard(전이 차단) 두 강도.
 - **자동 타임라인**: 엔진 이벤트, 플레이북 단계 실행 기록, 시나리오가 주입한 외부 신호(경보, 로그 발췌)를 하나의 시간축으로 병합한다. 사건 시간(event time)과 기록 시간(record time)을 분리한다.
 - **증거 연계**: 증거 항목의 내용 해시(SHA-256), 수집·이관·접근·분석·폐기 이벤트를 해시 체인으로 묶은 custody 로그, 앵커 옵션(외부 머리 해시, MAC), 검증 도구.
@@ -544,6 +544,27 @@ incident-management/
 └── results/     (gitignore; 공개 결과는 releases/로 승격)
 ```
 
+### 8.4 v0.1 구현에서 정한 세부와 설계와 달라진 점
+
+| 항목 | v0.1 구현 | 근거·비고 |
+|---|---|---|
+| genesis `prev_hash` | `SHA-256(JCS({"case_id": <id>, "genesis": "incman/genesis/v0"}))` | §8.2 "사건 ID에서 파생한 고정값"의 구체화 |
+| 정규화 제한 | 부동소수점 거부, 정수는 ±(2^53−1) 안만, 문자열과 키는 NFC, `null` 멤버 제거, 배열 안 `null` 거부, NFC 후 키 충돌 거부 | JCS는 숫자를 IEEE-754 double로 직렬화하므로 안전 정수 범위로 제한 |
+| `M` 앵커 | `mac = HMAC-SHA-256(key, JCS({case_id, seq, hash}))`, 레코드 행의 `mac` 열. 키는 hex 64자 이상(32바이트 이상) | v0.1은 쓰는 프로세스가 서명한다. "키는 검증자만 보유"(§5.5)는 배치에서 분리해야 하며 v0.1은 이를 강제하지 않는다 |
+| `H` 앵커 | m 이벤트마다(기본 8)와 사건 종료 시 `{case_id, seq, count, hash, record_time}`를 JSON Lines 파일에 추가 | 종료 시점 앵커로 종료 후 꼬리 절단도 탐지 |
+| append-only | SQLite UPDATE/DELETE 거부 트리거 | 파일 쓰기 권한이 있는 공격자(A1)는 트리거를 지울 수 있으므로 무결성 근거는 아니다 |
+| 시간 규칙 | `event_time ≤ record_time`, 사건 안에서 `record_time` 비감소 | 나중에 적은 관찰은 `event_time`을 과거로 둔다(RQ2) |
+| 상태 기계 | 전진은 한 단계씩, 후퇴는 언제든 허용(Phase Regression으로 셈), 종료는 post_incident에서만 | §6.2 Phase Regression Count |
+| 게이트 대상 | 현재 단계 이하에 속하고 조건이 성립하는 치명(w=9) 단계 중 완료·건너뜀이 아닌 것 | 전진 전이와 종료에 적용, 후퇴에는 적용하지 않음 |
+| 건너뜀 | 사유(공백 불가)와 행위자와 다른 승인자 필요 | §8.2 "건너뜀 + 사유 + 승인"의 구체화 |
+| 상태와 재생 | 상태는 로그 투영(`apply`)으로만 바뀐다. 재생 시 hard 게이트 위반 전이를 `gate_violations`로 표시 | 엔진을 우회해 저장소에 직접 쓴 기록을 찾기 위함 |
+| 플레이북 형식 | `incman-playbook/v0`: `action` 단계, `after`, `when{fact, equals}`. 선행 단계가 더 뒤 수명주기 단계에 있으면 거부 | CACAO 내보내기는 v0.5 |
+| 변조 도구 | K1 수정, K2 삭제, K7 전체 재작성(seq 0부터 재계산), K9 꼬리 절단 × A0/A1. 항상 복사본에 쓴다 | 전체 주입기(K1~K9 × A0~A2)는 v0.4 |
+| 의존성 | 런타임 `pyyaml`, `rfc8785`만. pydantic·networkx 미사용(§10) | 목록과 라이선스: `third_party/DEPENDENCIES.md` |
+| JCS 참조 벡터 | 참조 구현 저장소의 테스트 데이터를 커밋하지 않고 `scripts/fetch_jcs_vectors.py`로 고정 커밋에서 내려받아 SHA-256 확인. 내려받지 않으면 해당 테스트 skip. 자체 작성 벡터는 커밋 | 테스트와 네트워크 단계 분리. 출처는 NOTICE |
+| 디렉터리 | §8.3 계획 중 v0.1에 있는 것: `src/incman/{core,case,playbook,timeline}`, `samples/`(데모 플레이북), `cli.py`, `demo.py`, `tests/`, `scripts/`, `third_party/DEPENDENCIES.md`, `.github/workflows/ci.yml`. 플레이북은 `playbook/dsl/`·`graph.py`·`runtime.py`로 나누지 않고 `playbook/model.py` 하나에 두었고, 실행 상태 추적은 `case/engine.py`·`case/state.py`에 있다. `specs/`, `experiments/`, `docs/`, `sim/`, `scoring/`, `evidence/`, `exceptions/`, `export/`, `report/`는 아직 없다 | 해당 버전에서 추가 |
+| 인터페이스 | Python API + CLI(`incman demo / verify / timeline / export-log / playbook / tamper`) | §8.2 계획과 같음. `scenario·run·score·export·report` 명령은 해당 버전에서 추가 |
+
 ## 9. 재현성
 
 ### 9.1 고정(pinning) 대상
@@ -555,14 +576,14 @@ incident-management/
 | STIX | 명세 2.1 OASIS Standard ✅, `stix2` 라이브러리 정확한 버전(작성일 최신 v3.0.2 ✅) |
 | VERIS | 스키마 릴리스 태그(작성일 최신 v1.4.0 ✅) + 내려받은 파일 SHA-256 |
 | ATT&CK | STIX 데이터 릴리스 태그(v0.2 착수 시 결정) |
-| Python 의존성 | `uv.lock`. Python 3.12 이상 단일 마이너 버전으로 CI 고정 |
-| 실행 환경 | Dockerfile, 베이스 이미지 digest 고정 |
+| Python 의존성 | `uv.lock`(직접 의존성은 `pyproject.toml`에도 정확한 버전으로 고정). 지원 Python 3.12·3.13·3.14(`requires-python = ">=3.12,<3.15"`), CI는 세 버전 모두 실행, 기본 개발 버전은 `.python-version`의 3.12 |
+| 실행 환경 | Dockerfile, 베이스 이미지 digest 고정(v0.1에는 아직 없음) |
 | LLM | §7.3의 기록 항목 전부 + 응답 캐시 |
 
 ### 9.2 결정론
 
 - **가상 시계**: 시뮬레이션의 모든 시각은 가상 시계에서 나온다. 벽시계는 매니페스트의 시작/종료 기록에만 쓴다.
-- **시드 계층**: 실행 시드 → (시나리오 생성, 대응자 모형, 변조 주입, 순열·부트스트랩) 각각의 하위 시드를 결정론적으로 파생한다(`SHA-256(run_seed ‖ component_name)`의 앞 8바이트).
+- **시드 계층**: 실행 시드 → (시나리오 생성, 대응자 모형, 변조 주입, 순열·부트스트랩) 각각의 하위 시드를 결정론적으로 파생한다(`SHA-256(run_seed ‖ component_name)`의 앞 8바이트). v0.1 구현의 바이트 정의: `UTF-8(str(run_seed)) ‖ 0x00 ‖ UTF-8(component_name)`, 앞 8바이트를 big-endian 정수로 읽는다(`src/incman/core/seeds.py`). 구분 바이트 0x00은 ("1", "2x")와 ("12", "x")를 구분하기 위해 넣었다.
 - **바이트 단위 동일성**: 같은 입력과 시드에서 이벤트 로그, 타임라인, 채점 결과가 바이트 단위로 같아야 한다(JCS 정규화, 부동소수점은 보고서 출력에서만 고정 자릿수). CI에서 두 번 실행해 비교한다.
 - **매니페스트**: `results/<run_id>/manifest.json`에 위 고정값 전부, git 커밋(저장소 생성 후), 입력 해시, 명령, 호스트 정보를 남긴다. 보고서의 모든 수치는 run_id로 추적할 수 있어야 한다.
 
@@ -577,8 +598,8 @@ incident-management/
 | 근거 | 설명 |
 |---|---|
 | 표준 도구 | `stix2`(BSD-3-Clause) ✅가 Python이다. CACAO 스키마 검증은 `jsonschema`(MIT) ✅로 할 수 있다 |
-| 데이터 모델 | `pydantic`(MIT) ✅으로 이벤트·시나리오·플레이북 모형을 정의하고 JSON Schema를 내보낸다 |
-| 그래프 | `networkx`(BSD-3-Clause) ✅로 플레이북 그래프의 위상 정렬, 순환 검사, 임계 경로를 계산한다 |
+| 데이터 모델 | `pydantic`(MIT) ✅으로 이벤트·시나리오·플레이북 모형을 정의하고 JSON Schema를 내보낸다. **v0.1은 표준 라이브러리 `dataclasses`와 수동 검증으로 대신했다**(의존성 최소화). 시나리오 명세 형식이 생기는 v0.2에서 다시 판단한다 |
+| 그래프 | `networkx`(BSD-3-Clause) ✅로 플레이북 그래프의 위상 정렬, 순환 검사, 임계 경로를 계산한다. **v0.1은 자체 Kahn 위상 정렬(동순위는 단계·선언 순서로 고정)과 순환 검사만 쓰고 networkx는 넣지 않았다.** 임계 경로가 필요해지면 다시 판단한다 |
 | 해시·MAC | 표준 라이브러리 `hashlib`, `hmac`. 서명이 필요해지면 `cryptography`(Apache-2.0 또는 BSD 선택) ✅ |
 | 정규화 | RFC 8785 JCS. 후보 `rfc8785`(Apache-2.0, 참조 구현 테스트 데이터 사용) ✅. 마지막 릴리스 2024-09라 v0.1에서 참조 테스트로 재검사(§8.2) |
 | 분석 | `duckdb`(MIT) ✅, `polars`(MIT) ✅, `scipy`(BSD-3-Clause) ✅ |
@@ -633,6 +654,7 @@ incident-management/
 ## 13. 로드맵
 
 ### v0.1: 기반 (엔진 핵심 + T1)
+- **구현 상태(2026-11-29)**: 아래 항목 중 이벤트 저장소, JCS 정규화, 해시 체인, 앵커 H/M, 가상 시계, 상태 기계, 플레이북 YAML v0·그래프·게이트, 자동 타임라인, CONTRIBUTING·NOTICE·의존성 라이선스 표, T1 속성 테스트를 구현했다(세부는 §8.4, 실행 방법은 README). **착수 조건 중 관련 연구 문서(`docs/related-work.md`)는 아직 작성하지 않았다.** 엔진 핵심은 연구 결과를 내지 않는 기반 코드라 먼저 구현했고, 이 문서는 v0.2 사전 등록 초안 전에 작성한다. JCS 참조 벡터 테스트는 내려받기 단계를 돌린 경우에만 실행된다(CI는 별도 job에서 실행).
 - **착수 조건**: 관련 연구 조사 문서(`docs/related-work.md`) 완료, §1.1 차별점 확정(SIABench·Elastic 본문 확인은 끝남. 남은 것은 다른 SOC/IR 벤치마크와 체크리스트 문헌의 추가 조사). 단계 ↔ CSF 2.0 하위 범주 대응(§5.2, 하위 범주 문구는 확인됨)을 해석으로 확정.
 - 이벤트 저장소, JCS 정규화, 해시 체인, 앵커(H/M), 가상 시계, 사건 상태 기계(6단계).
 - 플레이북 YAML 형식 v0, 내부 그래프, soft/hard 게이트.
@@ -748,6 +770,10 @@ incident-management/
 | LLM 실행 비용 | §7.3 표. 호출 수·토큰 가정에 따른 **추정치**(약 $970~$3,900). 파일럿 실측 후 갱신 | 🎯 추정 |
 | 저작권자 표기 `CH015` | 소유자 확인: 소유자의 공개 GitHub 핸들(ch015) | ✅(소유자 확인) |
 | Zenodo GitHub 연동 | 연결한 저장소의 새 릴리스를 자동 수집·보관(help.zenodo.org). DOI 부여 문구는 그 페이지에서 미확인 | ✅ / DOI ⚠️(v1.0 전) |
+| v0.1 의존성 버전(구현 시) | PyPI JSON API 조회(2026-11-29): rfc8785 0.1.4, PyYAML 6.0.4(MIT), pytest 9.2.0(MIT), hypothesis 6.170.24(MPL-2.0), hatchling 1.33.0(MIT). 전이 의존성 포함 전체는 `third_party/DEPENDENCIES.md` | ✅ |
+| `rfc8785` 라이선스 | PyPI `license` 필드는 비어 있고 분류자는 Apache Software License. 저장소 LICENSE 원문은 Apache License 2.0 | ✅ |
+| JCS 참조 테스트 데이터 | `cyberphone/json-canonicalization` LICENSE 원문은 Apache License 2.0(Copyright 2018 Anders Rundgren). GitHub API `license.spdx_id`는 `NOASSERTION`(헤더만 있는 LICENSE 파일이라 판별 실패로 보임). 커밋 `32a48195b9b20fe67b1795e39e4509f14d860b45`(2026-10-11), `testdata/input`·`output` 각 6개 파일의 SHA-256을 `tests/vectors/jcs/SHA256SUMS`에 고정. `rfc8785` 0.1.4가 이 6개 벡터를 모두 통과 | ✅ |
+| CI 액션 버전 | `actions/checkout` v7.0.1(커밋 3d3c42e5…), `astral-sh/setup-uv` v10.4.0(커밋 1db35dd8…), GitHub API 태그 조회 | ✅ |
 
 ## 15. 열린 질문
 
