@@ -121,6 +121,8 @@ uv run pytest tests/test_jcs_reference.py
 - 증거: 기대 탐지 행렬(변조 K1~K9 × 공격자 A0~A2 × 앵커) 일치율, Localization Accuracy
 - 예외: **Overdue Exposure**(주 지표), Time-to-Revalidation
 
+선행 연구와의 차이는 [docs/related-work.md](docs/related-work.md) §10에 정리했다. LLM 사고 대응 벤치마크는 대부분 모델을 비교하고, 지침 유무의 효과도 이미 보고되었다(SecRespond). 이 프로젝트는 같은 내용을 다른 형식으로 주는 비교와 게이트·자동 타임라인 조건을 결정론적으로 채점한다.
+
 가설별 판정 기준(SESOI, 검정)은 [DESIGN.md §2.1](DESIGN.md#21-가설과-판정-기준-사전-등록-대상), 지표의 정의와 수식은 [DESIGN.md §6](DESIGN.md#6-평가-지표-정의)을 참고한다.
 
 ## 하지 않는 것
@@ -144,7 +146,7 @@ uv run pytest tests/test_jcs_reference.py
 
 | 버전 | 내용 |
 |---|---|
-| v0.1 | **구현됨**: 엔진 핵심, 해시 체인·앵커, 플레이북 형식, 자동 타임라인, 결정론 속성 테스트. 관련 연구 문서(`docs/related-work.md`)는 아직 없음 |
+| v0.1 | **구현됨**: 엔진 핵심, 해시 체인·앵커, 플레이북 형식, 자동 타임라인, 결정론 속성 테스트. 관련 연구 조사는 [docs/related-work.md](docs/related-work.md)(웹 검색 기반, 체계 검색은 v0.2 전 보강) |
 | v0.2 | 시나리오 생성기(공개 10계열 + 보류 2계열)와 채점기, **정답 일치도·조건별 매처 정확도 측정**, 사전 등록 초안 |
 | v0.3 | 시뮬레이션과 LLM 대응자 실험(파일럿 → 예산·표본 확정 → 본 실행). 파일럿 전 비용 추정치는 [DESIGN.md §7.3](DESIGN.md#73-t3a-llm-대응자-설정) |
 | v0.4 | 증거 연계 기대 탐지 행렬 검증 |
