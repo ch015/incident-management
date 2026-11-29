@@ -26,12 +26,13 @@
 
 | 선행 작업 | 내용 | 확인 수준 |
 |---|---|---|
-| *Before You Hand Over the Wheel: Evaluating LLMs for Security Incident Analysis* (arXiv 2603.06422, 2026-03, SIABench) | 다단계 조사 시나리오 25개(질문 229개)와 경보 분류 시나리오 135개로 LLM 11종(오픈 4, 폐쇄 7)을 평가 | ✅ 초록·검색 요약 수준(본문 미정독) |
-| Elastic Security Labs, *Benchmarking the Agentic SOC* | 합성 침입 시나리오, 7개 역량 × 3변형 = 21 프롬프트, 확인→대응 2단계 플레이북. 모델만 바꾸고 나머지 고정 | ✅ 검색 요약 수준(본문 미정독) |
+| *Before You Hand Over the Wheel: Evaluating LLMs for Security Incident Analysis* (arXiv 2603.06422, 2026-03, SIABench) | 다단계 조사 시나리오 25개(질문 229개)와 경보 분류 시나리오 135개로 LLM 11종(오픈 4, 폐쇄 7)을 평가. 조사 시나리오는 공개 교육 플랫폼 문제(공개 풀이 있는 무료 문제)를 바꿔 쓴 것이고, 경보 분류는 공개 PCAP(TII-SSRC-23, CIC-IDS2017)에서 만들었다. 모델과 에이전트 구성요소(단일/다중 상태 워크플로, 요약기, ReAct vs Act-Only)를 바꾸고, 프롬프트는 zero-shot으로 고정한다. 에이전트에 플레이북·체크리스트를 주지 않는다(NIST·CISA 플레이북은 저자의 전술 레이블링에만 쓰임). 지표는 Fully/Partially Solved, 실패 유형, 반복 일관성이며 시간과 누락률은 보고하지 않는다 | ✅ 본문 확인(HTML판, 2026-11-29) |
+| Elastic Security Labs, *Benchmarking the Agentic SOC* (2026-08-05) | 합성 침입 시나리오 1개(DLL side-loading, EICAR 해시로 판정 고정), 7개 역량 × 3변형 = 21 프롬프트, 500개 이상 대화. 확인→대응 2단계 플레이북을 지침으로 준다. **모델만 바꾸고** 에이전트·도구·지침·데이터는 고정. 역량별 1~10점 블라인드 루브릭("도구 호출 없으면 6점 상한"). 필수 단계 체크리스트 기반 누락 측정은 없고, 지연 시간은 품질 점수에 넣지 않는 보조 신호 | ✅ 본문 확인(2026-11-29) |
 | CyberSOCEval (arXiv 2509.20166) | 악성코드 분석·위협 인텔리전스 추론 LLM 벤치마크 | ✅ 존재만 확인(내용 미검토) |
-| 의료·항공 분야 체크리스트 효과 연구 | H1의 사전 근거 후보 | ⚠️ 미조사 |
+| Haynes et al., *A Surgical Safety Checklist to Reduce Morbidity and Mortality in a Global Population*, NEJM 360(5):491–499, 2009, doi:10.1056/NEJMsa0810119 | 19개 항목 수술 안전 체크리스트 도입 전후 비교. 체크리스트가 "누락 감소"를 통해 결과를 개선한다는 H1의 분야 외 사전 근거 | ✅ 서지(PubMed) / 효과 수치는 2차 보도 수준이라 인용하지 않음 |
+| Degani & Wiener, *Human Factors of Flight-Deck Checklists: The Normal Checklist*, NASA CR-177549, 1990-05 | 비행 체크리스트의 기능·형식·길이·사용 방식과 인간 한계, 설계 지침. B1(체크리스트) 렌더링 설계 참고 | ✅ 서지(NASA NTRS) / 본문 지침은 미정독 |
 
-위 작업들은 **"어느 모델이 사고 분석을 잘하는가"** 를 묻고 지침 형식은 고정한다. 이 프로젝트는 반대로 **대응자를 고정하고 지침 형식·기록 방식(엔진 기능)을 조건으로 바꾼다.** 차별점은 (1) 구조화 × 타임라인 자동화의 2×2 대조, (2) 결정론적 채점과 사전 등록된 판정 기준, (3) custody·예외 거버넌스까지 같은 이벤트 로그에서 측정, (4) 사람·LLM·규칙 대응자를 같은 시나리오로 평가하는 계층 구조다. 이것이 새롭다는 주장은 **문헌 조사 완료(§13 v0.1 착수 조건) 전까지 잠정적**이다.
+위 LLM 작업들은 **"어느 모델(또는 에이전트 구성)이 사고 분석을 잘하는가"** 를 묻고 지침 형식은 고정한다(본문 확인: SIABench는 플레이북을 주지 않고, Elastic은 플레이북 하나를 고정한다). 의료·항공 문헌은 사람 대상 체크리스트 효과의 근거지만 사고 대응 영역의 통제 비교는 아니다. 이 프로젝트는 반대로 **대응자를 고정하고 지침 형식·기록 방식(엔진 기능)을 조건으로 바꾼다.** 차별점은 (1) 구조화 × 타임라인 자동화의 2×2 대조, (2) 결정론적 채점과 사전 등록된 판정 기준, (3) custody·예외 거버넌스까지 같은 이벤트 로그에서 측정, (4) 사람·LLM·규칙 대응자를 같은 시나리오로 평가하는 계층 구조다. 이것이 새롭다는 주장은 **문헌 조사 완료(§13 v0.1 착수 조건) 전까지 잠정적**이다.
 
 ## 2. 연구 질문 (Research Questions)
 
@@ -616,7 +617,7 @@ incident-management/
 ## 13. 로드맵
 
 ### v0.1: 기반 (엔진 핵심 + T1)
-- **착수 조건**: 관련 연구 조사 문서(`docs/related-work.md`) 완료, §1.1 차별점 확정. 단계 ↔ CSF 2.0 대응표를 원문과 대조해 확정.
+- **착수 조건**: 관련 연구 조사 문서(`docs/related-work.md`) 완료, §1.1 차별점 확정(SIABench·Elastic 본문 확인은 끝남. 남은 것은 다른 SOC/IR 벤치마크와 체크리스트 문헌의 추가 조사). 단계 ↔ CSF 2.0 하위 범주 대응(§5.2, 하위 범주 문구는 확인됨)을 해석으로 확정.
 - 이벤트 저장소, JCS 정규화, 해시 체인, 앵커(H/M), 가상 시계, 사건 상태 기계(6단계).
 - 플레이북 YAML 형식 v0, 내부 그래프, soft/hard 게이트.
 - 자동 타임라인 투영(event_time/record_time 분리).
@@ -703,10 +704,10 @@ incident-management/
 | RFC 3161 | Time-Stamp Protocol, Proposed Standard(원문 표기 Standards Track), 2001-08, RFC 5816으로 갱신. 적용 여부는 사실이 아니라 설계 결정(v0.6 이후, §15 3번) | ✅ |
 | NIST SP 800-86 | 2006-08 발행, CSRC 페이지에 철회 표기 없음(검토자의 "2006-09"는 CSRC 표기와 다름) | ✅ |
 | CISA Incident & Vulnerability Response Playbooks | 2021-11 발행(2021-11-16 공표), 2023·2024 재게시 | ✅ |
-| SIABench (arXiv 2603.06422) | 2026-03, 조사 시나리오 25(질문 229), 경보 분류 135, LLM 11종 | ✅(초록 수준) |
-| Elastic *Benchmarking the Agentic SOC* | 합성 침입, 7역량 × 3변형 = 21 프롬프트, 2단계 플레이북 | ✅(검색 요약 수준) |
+| SIABench (arXiv 2603.06422) | 2026-03-06 제출(v1), 조사 시나리오 25(질문 229), 경보 분류 135, LLM 11종. 본문: 모델과 에이전트 구성요소만 바꾸고 프롬프트는 zero-shot 고정, 에이전트에 플레이북 없음, 시간·누락률 미보고 | ✅(본문) |
+| Elastic *Benchmarking the Agentic SOC* | 2026-08-05 게시. 합성 침입 1개, 7역량 × 3변형 = 21 프롬프트, 500개 이상 대화, 2단계 플레이북 고정, 모델만 변경, 1~10점 블라인드 루브릭, 지연은 보조 신호 | ✅(본문) |
 | CyberSOCEval (arXiv 2509.20166) | 존재 확인 | ✅(존재만) |
-| 의료·항공 체크리스트 효과 문헌 | 조사 안 함 | ⚠️ |
+| 의료·항공 체크리스트 문헌 | Haynes et al. 2009, NEJM 360(5):491–499, doi:10.1056/NEJMsa0810119(PubMed). Degani & Wiener 1990-05, NASA CR-177549(NTRS). 서지만 확인, 본문 결과·지침은 미정독 | ✅(서지) |
 | TheHive | AGPL-3.0, archived, 상용 배포 전환(저장소 설명) | ✅ |
 | DFIR-IRIS | LGPL-3.0 | ✅ |
 | Catalyst | AGPL-3.0, archived | ✅ |
