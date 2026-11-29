@@ -25,7 +25,7 @@ from ..core.event import Event
 from ..core.store import EventStore
 from ..playbook.model import Playbook
 from .phases import Phase, classify_transition
-from .state import CaseState, apply, replay
+from .state import CaseState, ReplayError, apply, replay
 
 GATE_MODES = ("none", "soft", "hard")
 
@@ -48,7 +48,10 @@ class CaseEngine:
         self.clock = clock
         self.case_id = case_id
         self.playbook = playbook
-        self.state: CaseState = replay(case_id, store.events(case_id), playbook)
+        try:
+            self.state: CaseState = replay(case_id, store.events(case_id), playbook)
+        except ReplayError as exc:
+            raise CaseError(str(exc)) from exc
 
     # -- creation -----------------------------------------------------------
     @classmethod
@@ -105,7 +108,7 @@ class CaseEngine:
         step = self._require_playbook().step(step_id)
         if self.state.resolved(step_id):
             raise CaseError(f"step {step_id!r} is already completed or skipped")
-        if not step.applicable(self.state.facts):
+        if not self.state.in_scope(step):
             raise CaseError(f"step {step_id!r} does not apply (condition {step.when})")
 
     # -- recording ------------------------------------------------------------

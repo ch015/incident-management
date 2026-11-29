@@ -36,11 +36,11 @@ def test_topological_order_respects_edges_and_is_stable(small_playbook):
     assert order[0] == "triage-a"
 
 
-def test_gate_steps_follow_conditions(small_playbook):
-    ids = lambda facts: [s.id for s in small_playbook.gate_steps(Phase.CONTAINMENT, facts)]  # noqa: E731
-    assert ids({}) == ["triage-a", "contain-a"]
-    assert ids({"backup": True}) == ["triage-a", "contain-a", "contain-c"]
-    assert ids({"backup": 1}) == ["triage-a", "contain-a"]  # type must match
+def test_conditions_compare_value_and_type(small_playbook):
+    step = small_playbook.step("contain-c")
+    assert not step.applicable({})
+    assert step.applicable({"backup": True})
+    assert not step.applicable({"backup": 1})  # type must match
 
 
 BAD = {

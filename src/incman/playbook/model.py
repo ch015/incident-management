@@ -111,10 +111,6 @@ class Playbook:
             raise PlaybookError("playbook steps contain a cycle")
         return [self.step(sid) for sid in order]
 
-    def gate_steps(self, up_to: Phase, facts: dict[str, Any]) -> list[Step]:
-        """Applicable critical steps whose phase is at or before ``up_to``."""
-        return [s for s in self.steps if s.critical and s.phase.index <= up_to.index and s.applicable(facts)]
-
 
 def _require(cond: bool, msg: str) -> None:
     if not cond:

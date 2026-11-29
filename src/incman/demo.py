@@ -144,7 +144,7 @@ def run_demo(
     (out / "timeline.json").write_bytes(to_json_bytes(entries))
     (out / "timeline.md").write_text(to_markdown(summary(entries), title=f"Summary timeline: {case_id}"), encoding="utf-8")
     state = engine.state
-    omitted = [s.id for s in playbook.steps if s.applicable(state.facts) and s.id not in state.completed]
+    omitted = [s.id for s in playbook.steps if state.in_scope(s) and s.id not in state.completed]
     info = {
         "case_id": case_id,
         "seed": seed,

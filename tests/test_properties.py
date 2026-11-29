@@ -1,6 +1,7 @@
 """T1 property tests (DESIGN.md §13 v0.1 DoD).
 
-* hard gate cannot be bypassed through the engine API;
+* hard gate cannot be bypassed through the engine API, including by
+  reopening the case and by setting a fact back (IMPL-REVIEW I-M4);
 * the timeline projection is complete (every event exactly once, ordered);
 * replaying a log reproduces live state, and the chain always verifies;
 * the same action sequence produces byte-identical logs.
@@ -31,6 +32,7 @@ action = st.one_of(
     st.tuples(st.just("note"), st.text(max_size=16), st.integers(0, 20)),
     st.tuples(st.just("wait"), st.integers(0, 30)),
     st.tuples(st.just("close"), st.booleans()),
+    st.tuples(st.just("reopen")),
 )
 actions = st.lists(action, max_size=40)
 
@@ -41,6 +43,16 @@ def run(store: EventStore, gate: str, script, check=None) -> CaseEngine:
     for act in script:
         kind = act[0]
         before = engine.state.phase
+        n_before = len(store.events("case-p"))
+        if kind == "reopen":
+            try:
+                CaseEngine(store, clock, "case-p")  # without the playbook
+            except CaseError:
+                pass
+            else:
+                raise AssertionError("reopening a playbook case without its playbook must fail")
+            engine = CaseEngine(store, clock, "case-p", PLAYBOOK)
+            continue
         try:
             if kind == "complete":
                 engine.complete_step(act[1], actor="a1")
@@ -61,7 +73,8 @@ def run(store: EventStore, gate: str, script, check=None) -> CaseEngine:
                 if engine.state.phase == Phase.POST_INCIDENT:
                     engine.close(actor="a1", confirm=act[1])
         except (CaseError, TransitionError):
-            pass  # rejected calls are part of the property: they must leave no trace
+            # Rejected calls must leave no trace in the log (IMPL-REVIEW I-m12).
+            assert len(store.events("case-p")) == n_before
     return engine
 
 
@@ -70,11 +83,17 @@ def test_hard_gate_cannot_be_bypassed(script):
     def check(engine, before, result):
         if result.allowed and result.phase.index > before.index:
             assert result.unresolved == ()
-            open_steps = [
-                s.id
-                for s in PLAYBOOK.gate_steps(before, engine.state.facts)
-                if s.id not in engine.state.completed and s.id not in engine.state.skipped
+            # Independent oracle: a conditional step is in scope if any fact_set so far made it hold.
+            events = engine.store.events("case-p")
+            facts_seen = [(e.payload["name"], e.payload["value"]) for e in events if e.type == "fact_set"]
+            done = {e.payload["step_id"] for e in events if e.type in ("step_completed", "step_skipped")}
+            in_scope = [
+                s
+                for s in PLAYBOOK.steps
+                if s.when is None
+                or any(n == s.when.fact and v == s.when.equals and type(v) is type(s.when.equals) for n, v in facts_seen)
             ]
+            open_steps = [s.id for s in in_scope if s.critical and s.phase.index <= before.index and s.id not in done]
             assert open_steps == []
 
     with EventStore(":memory:") as store:

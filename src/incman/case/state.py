@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..core.event import Event
-from ..playbook.model import Playbook
+from ..playbook.model import Playbook, Step
 from .phases import Phase
 
 
@@ -35,15 +35,33 @@ class CaseState:
     gate_warnings: int = 0
     gate_blocks: int = 0
     gate_violations: list[int] = field(default_factory=list)
+    ever_applicable: set[str] = field(default_factory=set)
     last_seq: int = -1
 
     def resolved(self, step_id: str) -> bool:
         return step_id in self.completed or step_id in self.skipped
 
+    def in_scope(self, step: Step) -> bool:
+        """Unconditional steps always; conditional steps once their condition has held.
+
+        The rule is monotonic: setting a fact back does not take a step out of
+        the gate (IMPL-REVIEW I-M4). A step that no longer applies is resolved
+        by skipping it with a reason and an approver.
+        """
+        return step.when is None or step.id in self.ever_applicable
+
     def unresolved_critical(self, playbook: Playbook | None, up_to: Phase) -> list[str]:
         if playbook is None:
             return []
-        return [s.id for s in playbook.gate_steps(up_to, self.facts) if not self.resolved(s.id)]
+        return [
+            s.id
+            for s in playbook.steps
+            if s.critical and s.phase.index <= up_to.index and self.in_scope(s) and not self.resolved(s.id)
+        ]
+
+    def note_applicable(self, playbook: Playbook | None) -> None:
+        if playbook is not None:
+            self.ever_applicable.update(s.id for s in playbook.steps if s.when is not None and s.applicable(self.facts))
 
 
 class ReplayError(ValueError):
@@ -62,12 +80,19 @@ def apply(state: CaseState, event: Event, playbook: Playbook | None) -> CaseStat
         state.gate = p.get("gate", "none")
         state.playbook_id = p.get("playbook_id")
         state.playbook_sha256 = p.get("playbook_sha256")
+        if state.playbook_sha256 is not None and playbook is None:
+            raise ReplayError(
+                f"case was opened with playbook {state.playbook_id} (sha256 {state.playbook_sha256}); "
+                "replaying or reopening it needs that playbook"
+            )
         if playbook is not None and state.playbook_sha256 not in (None, playbook.sha256):
             raise ReplayError("playbook does not match the one recorded at case_opened")
+        state.note_applicable(playbook)
     elif t == "assigned":
         state.assignee = p["assignee"]
     elif t == "fact_set":
         state.facts[p["name"]] = p["value"]
+        state.note_applicable(playbook)
     elif t == "step_completed":
         state.completed[p["step_id"]] = event.seq
     elif t == "step_skipped":
