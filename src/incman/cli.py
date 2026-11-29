@@ -38,14 +38,16 @@ def _open_existing(path: str) -> EventStore:
 def cmd_demo(args: argparse.Namespace) -> int:
     from .demo import run_demo
 
-    key = load_key(args.mac_key_file) if args.mac_key_file else None
+    # Same key sources as verify: --mac-key-file, else $INCMAN_MAC_KEY, else a new random key (IMPL-REVIEW I-m5).
+    key = load_key(args.mac_key_file)
+    source = "--mac-key-file" if args.mac_key_file else ("$INCMAN_MAC_KEY" if key is not None else "new random key in OUT/verifier.key")
     result = run_demo(Path(args.out), seed=args.seed, gate=args.gate, anchor_interval=args.anchor_interval, key=key, force=args.force)
     s = result.summary
     print(f"case {s['case_id']}  gate={s['gate']}  seed={s['seed']}")
     print(f"events: {s['events']}  head: {s['head_hash'][:16]}...")
     print(f"gate warnings: {s['gate_warnings']}  gate blocks: {s['gate_blocks']}  regressions: {s['phase_regressions']}")
     print(f"open applicable steps at close: {', '.join(s['open_applicable_steps']) or 'none'}")
-    print(f"verify: {'OK' if result.report.ok else 'FAILED'} ({result.report.anchors_checked} anchors, HMAC checked)")
+    print(f"verify: {'OK' if result.report.ok else 'FAILED'} ({result.report.anchors_checked} anchors, HMAC checked; key from {source})")
     print(f"replay: {'OK' if s['replay_violations'] == 0 else str(s['replay_violations']) + ' violation(s)'}")
     print(f"wrote: {', '.join(sorted(p.name for p in result.out.iterdir()))} in {result.out}")
     return 0 if result.report.ok and s["replay_violations"] == 0 else 1
@@ -162,7 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--gate", choices=("none", "soft", "hard"), default="soft")
     p.add_argument("--anchor-interval", type=int, default=8, help="H anchor every m events (default: 8)")
-    p.add_argument("--mac-key-file", help="hex key file; if omitted a random key is written to OUT/verifier.key")
+    p.add_argument("--mac-key-file", help="hex key file (default: $INCMAN_MAC_KEY if set, else a random key written to OUT/verifier.key)")
     p.add_argument("--force", action="store_true", help="replace earlier demo output in OUT")
     p.set_defaults(func=cmd_demo)
 
