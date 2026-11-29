@@ -31,6 +31,25 @@ dev = [
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
+# Explicit sdist contents, so stray local directories (e.g. extra venvs) never ship.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/scripts",
+    "/third_party",
+    "/README.md",
+    "/DESIGN.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE",
+    "/NOTICE",
+    "/pyproject.toml",
+    "/uv.lock",
+    "/.python-version",
+    "/.env_template",
+]
+exclude = ["/tests/vectors/jcs/downloaded"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/incman"]
 
