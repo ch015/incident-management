@@ -50,7 +50,7 @@ def test_cli_reports_anchor_coverage(written, tmp_path, capsys):
     db, anchors = written
     assert main(["verify", str(db), "--case", CASE, "--anchors", str(anchors)]) == 0
     out = capsys.readouterr().out
-    assert "4 anchors given, 4 matched" in out and "0 records after the last anchor" in out
+    assert "4 anchors given, 4 matched" in out and "0 records after the last matching anchor" in out
     empty = tmp_path / "empty.jsonl"
     empty.write_text("")
     assert main(["verify", str(db), "--case", CASE, "--anchors", str(empty)]) == 1

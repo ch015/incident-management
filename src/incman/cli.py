@@ -63,7 +63,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         if report.anchors_given:
             print(
                 f"anchors: {report.anchors_checked} anchors given, {report.anchors_matched} matched; "
-                f"{report.records_after_last_anchor} records after the last anchor (not covered by H)"
+                f"{report.records_after_last_anchor} records after the last matching anchor (not covered by H)"
             )
         if report.ok:
             print(f"OK  head seq {report.head_seq} hash {report.head_hash}")
