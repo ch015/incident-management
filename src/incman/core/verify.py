@@ -33,7 +33,7 @@ from typing import Any
 
 from .anchor import AnchorRecord, HmacSigner
 from .canon import CanonicalizationError, canonical_bytes
-from .event import BODY_FIELDS, genesis_hash, hash_body
+from .event import BODY_FIELDS, body_errors, genesis_hash, hash_body
 from .store import RawRecord
 
 
@@ -95,32 +95,37 @@ def verify_records(
             findings.append(Finding("seq_gap", rec.seq, f"row seq {rec.seq} at position {position}"))
         try:
             body = json.loads(rec.body)
-            if not isinstance(body, dict) or set(body) != set(BODY_FIELDS):
-                raise ValueError("unexpected body fields")
             canonical = canonical_bytes(body)
         except (ValueError, CanonicalizationError) as exc:
             findings.append(Finding("malformed", rec.seq, str(exc)))
             expected_prev = rec.hash
             continue
+        errors = body_errors(body)
+        if errors:
+            findings.append(Finding("malformed", rec.seq, "; ".join(errors)))
         if canonical != rec.body.encode("utf-8"):
             findings.append(Finding("not_canonical", rec.seq, "stored body is not in canonical form"))
-        if body["seq"] != rec.seq:
-            findings.append(Finding("seq_mismatch", rec.seq, f"body seq {body['seq']} != row seq {rec.seq}"))
-        if body["case_id"] != case_id or rec.case_id != case_id:
-            findings.append(Finding("case_mismatch", rec.seq, "record belongs to another case"))
         if hash_body(body) != rec.hash:
             findings.append(Finding("hash_mismatch", rec.seq, "stored hash does not match the body"))
+        if not isinstance(body, dict) or set(body) != set(BODY_FIELDS):
+            expected_prev = rec.hash
+            continue
         if body["prev_hash"] != expected_prev:
             findings.append(Finding("chain_break", rec.seq, "prev_hash does not match the previous record"))
-        if body["event_time"] > body["record_time"]:
-            findings.append(Finding("time_order", rec.seq, "event_time is later than record_time"))
-        if last_record_time is not None and body["record_time"] < last_record_time:
-            findings.append(Finding("time_regression", rec.seq, "record_time decreased"))
-        last_record_time = body["record_time"]
+        if body["seq"] != rec.seq:
+            findings.append(Finding("seq_mismatch", rec.seq, f"body seq {body['seq']!r} != row seq {rec.seq}"))
+        if body["case_id"] != case_id or rec.case_id != case_id:
+            findings.append(Finding("case_mismatch", rec.seq, "record belongs to another case"))
+        if not errors:  # time checks need integer times
+            if body["event_time"] > body["record_time"]:
+                findings.append(Finding("time_order", rec.seq, "event_time is later than record_time"))
+            if last_record_time is not None and body["record_time"] < last_record_time:
+                findings.append(Finding("time_regression", rec.seq, "record_time decreased"))
+            last_record_time = body["record_time"]
         if signer is not None:
             if rec.mac is None:
                 findings.append(Finding("mac_missing", rec.seq, "record has no MAC"))
-            elif not signer.check(case_id, rec.seq, rec.hash, rec.mac):
+            elif not isinstance(rec.mac, str) or not signer.check(case_id, rec.seq, rec.hash, rec.mac):
                 findings.append(Finding("mac_mismatch", rec.seq, "MAC does not match"))
         expected_prev = rec.hash
 

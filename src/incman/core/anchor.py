@@ -101,7 +101,7 @@ class HmacSigner:
         return hmac.new(self._key, msg, hashlib.sha256).hexdigest()
 
     def check(self, case_id: str, seq: int, hash_: str, mac: str) -> bool:
-        return hmac.compare_digest(self(case_id, seq, hash_), mac)
+        return hmac.compare_digest(self(case_id, seq, hash_).encode(), mac.encode("utf-8", "surrogatepass"))
 
 
 _HEX = re.compile(r"^[0-9a-fA-F]+$")
