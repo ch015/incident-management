@@ -29,7 +29,7 @@ from .playbook.model import Playbook, load_playbook
 from .timeline.projection import project, summary, to_json_bytes, to_markdown
 
 START_MS = calendar.timegm((2026, 1, 5, 9, 0, 0)) * 1000
-OUTPUT_FILES = ("case.sqlite", "anchors.jsonl", "events.jsonl", "timeline.json", "timeline.md", "summary.json")
+OUTPUT_FILES = ("case.sqlite", "anchors.jsonl", "events.jsonl", "timeline.json", "timeline.md", "timeline-summary.md", "summary.json")
 KEY_FILE = "verifier.key"
 
 
@@ -143,7 +143,10 @@ def run_demo(
     entries = project(events)
     (out / "events.jsonl").write_bytes(export_jsonl(events))
     (out / "timeline.json").write_bytes(to_json_bytes(entries))
-    (out / "timeline.md").write_text(to_markdown(summary(entries), title=f"Summary timeline: {case_id}"), encoding="utf-8")
+    # Full timeline: shows the back-dated note (RQ2). The summary keeps the v0.1
+    # type list, whose final membership is fixed with G_s in v0.2 (IMPL-REVIEW I-m10).
+    (out / "timeline.md").write_text(to_markdown(entries, title=f"Timeline: {case_id}"), encoding="utf-8")
+    (out / "timeline-summary.md").write_text(to_markdown(summary(entries), title=f"Summary timeline: {case_id}"), encoding="utf-8")
     state = engine.state
     omitted = [s.id for s in playbook.steps if state.in_scope(s) and s.id not in state.completed]
     info = {

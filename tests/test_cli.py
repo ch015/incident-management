@@ -19,7 +19,7 @@ def demo_dir(tmp_path):
 
 def test_demo_writes_outputs(demo_dir, capsys):
     out, _ = demo_dir
-    for name in ("case.sqlite", "anchors.jsonl", "events.jsonl", "timeline.json", "timeline.md", "summary.json"):
+    for name in ("case.sqlite", "anchors.jsonl", "events.jsonl", "timeline.json", "timeline.md", "timeline-summary.md", "summary.json"):
         assert (out / name).is_file()
     assert not (out / "verifier.key").exists()  # key came from --mac-key-file
     assert json.loads((out / "summary.json").read_text())["verify_ok"] is True

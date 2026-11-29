@@ -13,7 +13,7 @@ def test_demo_outputs_are_byte_identical(tmp_path, seed, gate):
     a = run_demo(tmp_path / "a", seed=seed, gate=gate, key=KEY)
     b = run_demo(tmp_path / "b", seed=seed, gate=gate, key=KEY)
     assert a.report.ok and b.report.ok
-    for name in ("events.jsonl", "timeline.json", "timeline.md", "anchors.jsonl", "summary.json"):
+    for name in ("events.jsonl", "timeline.json", "timeline.md", "timeline-summary.md", "anchors.jsonl", "summary.json"):
         assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes(), name
 
 

@@ -31,7 +31,7 @@ jobs:
           for d in a b; do
             uv run incman demo --out "$RUNNER_TEMP/demo-$d" --mac-key-file "$RUNNER_TEMP/test.key"
           done
-          for f in events.jsonl timeline.json timeline.md anchors.jsonl summary.json; do
+          for f in events.jsonl timeline.json timeline.md timeline-summary.md anchors.jsonl summary.json; do
             cmp "$RUNNER_TEMP/demo-a/$f" "$RUNNER_TEMP/demo-b/$f"
           done
 
