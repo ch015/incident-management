@@ -43,10 +43,10 @@
 
 ## 참고 표준과 지침
 
-- NIST SP 800-61 Rev. 3 (2025), NIST SP 800-61 Rev. 2 (2012, 2025 철회 — 6단계 구분의 역사적 근거), NIST CSF 2.0
+- NIST SP 800-61 Rev. 3 (2025), NIST SP 800-61 Rev. 2 (2012, 2025 철회 — 6단계 구분의 역사적 근거), NIST CSF 2.0 (단계 ↔ 하위 범주 대응은 [DESIGN.md §5.2](DESIGN.md#52-단계-레이블과-표준-대응))
 - CISA Federal Government Cybersecurity Incident and Vulnerability Response Playbooks (2021)
-- OASIS CACAO Security Playbooks v2.0 (Committee Specification 01)
-- OASIS STIX 2.1 (OASIS Standard, 2021)
+- OASIS CACAO Security Playbooks v2.0 (Committee Specification 01. OASIS Standard는 아니며, JSON 스키마는 비규범 보조 자료)
+- OASIS STIX 2.1 (OASIS Standard, 2021. Errata 01은 초안 단계라 구현 기준에서 제외)
 - VERIS (Vocabulary for Event Recording and Incident Sharing)
 - RFC 3227, NIST SP 800-86, ISO/IEC 27035, ISO/IEC 27037 (용어·원칙 참고, ISO 본문 인용 없음)
 
@@ -56,7 +56,7 @@
 |---|---|
 | v0.1 | (착수 조건: 관련 연구 조사) 엔진 핵심, 해시 체인·앵커, 플레이북 형식, 자동 타임라인, 결정론 속성 테스트 |
 | v0.2 | 시나리오 생성기(공개 10계열 + 보류 2계열)와 채점기, **정답 일치도·조건별 매처 정확도 측정**, 사전 등록 초안 |
-| v0.3 | 시뮬레이션과 LLM 대응자 실험(파일럿 → 예산·표본 확정 → 본 실행) |
+| v0.3 | 시뮬레이션과 LLM 대응자 실험(파일럿 → 예산·표본 확정 → 본 실행). 파일럿 전 비용 추정치는 [DESIGN.md §7.3](DESIGN.md#73-t3a-llm-대응자-설정) |
 | v0.4 | 증거 연계 기대 탐지 행렬 검증 |
 | v0.5 | 예외 거버넌스(E0/E1/E2), CACAO/STIX/VERIS 상호운용성 |
 | v0.6~v0.9 | 사람 대상 테이블탑 실험(H1, AB/BA 교차), 지표 동결 |
