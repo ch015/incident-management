@@ -29,6 +29,7 @@ from typing import Any
 import yaml
 
 from ..case.phases import PHASES, Phase
+from ..core.canon import canonical_bytes
 
 FORMAT = "incman-playbook/v0"
 WEIGHTS = (1, 3, 9)
@@ -125,7 +126,10 @@ def _parse_condition(raw: Any, where: str) -> Condition:
     return Condition(fact, equals)
 
 
-def parse_playbook(data: Any, source: bytes = b"") -> Playbook:
+def parse_playbook(data: Any, source: bytes | None = None) -> Playbook:
+    """Validate ``data``. ``sha256`` is over ``source`` (the file bytes) when given,
+    else over the JCS form of the validated data, so in-memory playbooks differ (IMPL-REVIEW I-m7).
+    """
     _require(isinstance(data, dict), "playbook must be a mapping")
     unknown = set(data) - _TOP_KEYS
     _require(not unknown, f"unknown top-level keys: {sorted(unknown)}")
@@ -177,7 +181,8 @@ def parse_playbook(data: Any, source: bytes = b"") -> Playbook:
             )
     desc = data.get("description", "")
     _require(isinstance(desc, str), "description must be a string")
-    playbook = Playbook(pid, name, version, tuple(steps), hashlib.sha256(source).hexdigest(), desc)
+    digest = hashlib.sha256(source if source is not None else canonical_bytes(data)).hexdigest()
+    playbook = Playbook(pid, name, version, tuple(steps), digest, desc)
     playbook.topological_order()  # raises on cycles
     return playbook
 
