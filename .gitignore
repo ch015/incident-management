@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.hypothesis/
+
+# Secrets: never commit real values. Copy .env_template to .env locally.
+.env
+*.key
+
+# Generated outputs (DESIGN.md §8.3)
+out/
+data/
+cache/
+results/
+
+# Downloaded third-party test data (fetched by scripts/fetch_jcs_vectors.py)
+tests/vectors/jcs/downloaded/
