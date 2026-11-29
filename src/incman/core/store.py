@@ -1,0 +1,151 @@
+"""Append-only SQLite event store (DESIGN.md §8.2).
+
+Rows hold the JCS body text, its hash and an optional HMAC. SQLite triggers
+reject UPDATE and DELETE. The triggers stop accidents and ordinary misuse
+only: an attacker with file write access (A1 in DESIGN.md §5.5) can drop
+them, which is why integrity rests on the hash chain and anchors.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+from .event import Event, build_event, genesis_hash
+
+SCHEMA_VERSION = "1"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS events (
+    case_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    mac TEXT,
+    PRIMARY KEY (case_id, seq)
+);
+CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
+BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
+BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+"""
+
+
+class StoreError(RuntimeError):
+    pass
+
+
+class AppendObserver(Protocol):
+    def on_append(self, event: Event) -> None: ...
+
+
+MacFunction = Callable[[str, int, str], str]
+
+
+@dataclass(frozen=True)
+class RawRecord:
+    """A row as stored, before any validation. Used by the verifier."""
+
+    case_id: str
+    seq: int
+    body: str
+    hash: str
+    mac: str | None
+
+
+class EventStore:
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        mac: MacFunction | None = None,
+        observers: Iterable[AppendObserver] = (),
+    ) -> None:
+        self.path = str(path)
+        self._db = sqlite3.connect(self.path, isolation_level=None)
+        self._db.executescript(_SCHEMA)
+        self._db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
+        self._mac = mac
+        self._observers = list(observers)
+
+    def close(self) -> None:
+        self._db.close()
+
+    def __enter__(self) -> "EventStore":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def add_observer(self, observer: AppendObserver) -> None:
+        self._observers.append(observer)
+
+    def head(self, case_id: str) -> Event | None:
+        row = self._db.execute(
+            "SELECT body, hash, mac FROM events WHERE case_id = ? ORDER BY seq DESC LIMIT 1", (case_id,)
+        ).fetchone()
+        return None if row is None else Event.from_body(json.loads(row[0]), row[1], row[2])
+
+    def append(
+        self,
+        case_id: str,
+        type: str,
+        actor: str,
+        payload: dict[str, Any],
+        *,
+        record_time: int,
+        event_time: int | None = None,
+    ) -> Event:
+        if not case_id or not type or not actor:
+            raise StoreError("case_id, type and actor are required")
+        event_time = record_time if event_time is None else event_time
+        if event_time > record_time:
+            raise StoreError("event_time cannot be later than record_time")
+        head = self.head(case_id)
+        if head is not None and record_time < head.record_time:
+            raise StoreError("record_time must not decrease within a case")
+        event = build_event(
+            seq=0 if head is None else head.seq + 1,
+            case_id=case_id,
+            type=type,
+            actor=actor,
+            event_time=event_time,
+            record_time=record_time,
+            payload=payload,
+            prev_hash=genesis_hash(case_id) if head is None else head.hash,
+        )
+        mac = self._mac(event.case_id, event.seq, event.hash) if self._mac else None
+        body_text = event.canonical_body().decode("utf-8")
+        self._db.execute(
+            "INSERT INTO events (case_id, seq, body, hash, mac) VALUES (?, ?, ?, ?, ?)",
+            (event.case_id, event.seq, body_text, event.hash, mac),
+        )
+        event = Event.from_body(event.body(), event.hash, mac)
+        for observer in self._observers:
+            observer.on_append(event)
+        return event
+
+    def raw_records(self, case_id: str) -> list[RawRecord]:
+        rows = self._db.execute(
+            "SELECT case_id, seq, body, hash, mac FROM events WHERE case_id = ? ORDER BY seq", (case_id,)
+        ).fetchall()
+        return [RawRecord(*row) for row in rows]
+
+    def events(self, case_id: str) -> list[Event]:
+        return [Event.from_body(json.loads(r.body), r.hash, r.mac) for r in self.raw_records(case_id)]
+
+    def case_ids(self) -> list[str]:
+        return [row[0] for row in self._db.execute("SELECT DISTINCT case_id FROM events ORDER BY case_id")]
+
+
+def export_jsonl(events: Iterable[Event]) -> bytes:
+    """One JCS line per record: the body plus its hash. Byte-stable for a given log."""
+    from .canon import canonical_bytes
+
+    lines = [canonical_bytes({**event.body(), "hash": event.hash}) for event in events]
+    return b"".join(line + b"\n" for line in lines)
