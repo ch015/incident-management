@@ -86,8 +86,7 @@ def test_timeline_and_export(demo_dir, capsys):
 def test_missing_case_and_db(demo_dir, tmp_path, capsys):
     out, _ = demo_dir
     assert main(["verify", str(out / "case.sqlite"), "--case", "nope"]) == 2
-    with pytest.raises(SystemExit):
-        main(["verify", str(tmp_path / "missing.sqlite"), "--case", "x"])
+    assert main(["verify", str(tmp_path / "missing.sqlite"), "--case", "x"]) == 2  # error, not FAILED
 
 
 def test_playbook_commands(tmp_path, capsys):

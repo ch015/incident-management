@@ -67,7 +67,7 @@ def verify_records(
     case_id: str,
     records: Sequence[RawRecord],
     *,
-    anchors: Sequence[AnchorRecord] = (),
+    anchors: Sequence[AnchorRecord] | None = None,
     signer: HmacSigner | None = None,
 ) -> VerifyReport:
     findings: list[Finding] = []
@@ -111,7 +111,7 @@ def verify_records(
         expected_prev = rec.hash
 
     head_seq = records[-1].seq if records else None
-    for anchor in anchors:
+    for anchor in anchors or ():
         if anchor.case_id != case_id:
             continue
         if anchor.count != anchor.seq + 1:
@@ -132,7 +132,7 @@ def verify_records(
         records=len(records),
         head_seq=head_seq,
         head_hash=records[-1].hash if records else None,
-        anchors_checked=sum(1 for a in anchors if a.case_id == case_id),
+        anchors_checked=sum(1 for a in anchors or () if a.case_id == case_id),
         macs_checked=signer is not None,
         findings=findings,
     )

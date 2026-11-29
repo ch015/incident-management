@@ -59,17 +59,40 @@ class RawRecord:
 
 
 class EventStore:
+    """Event store. ``readonly=True`` opens an existing file without writing to it.
+
+    Read-only mode uses SQLite's ``mode=ro`` URI, never creates the schema and
+    refuses ``append``. Inspection commands (verify, timeline, export-log) use
+    it so that checking a file, e.g. a forensic copy, cannot change it.
+    """
+
     def __init__(
         self,
         path: str | Path,
         *,
         mac: MacFunction | None = None,
         observers: Iterable[AppendObserver] = (),
+        readonly: bool = False,
     ) -> None:
         self.path = str(path)
-        self._db = sqlite3.connect(self.path, isolation_level=None)
-        self._db.executescript(_SCHEMA)
-        self._db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
+        self.readonly = readonly
+        if readonly:
+            if not Path(self.path).is_file():
+                raise StoreError(f"{self.path} does not exist")
+            uri = Path(self.path).resolve().as_uri() + "?mode=ro"
+            self._db = sqlite3.connect(uri, uri=True, isolation_level=None)
+            try:
+                tables = {r[0] for r in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+            except sqlite3.DatabaseError as exc:
+                self._db.close()
+                raise StoreError(f"{self.path} is not an incman event store ({exc})") from exc
+            if "events" not in tables:
+                self._db.close()
+                raise StoreError(f"{self.path} is not an incman event store (no events table)")
+        else:
+            self._db = sqlite3.connect(self.path, isolation_level=None)
+            self._db.executescript(_SCHEMA)
+            self._db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
         self._mac = mac
         self._observers = list(observers)
 
@@ -101,6 +124,8 @@ class EventStore:
         record_time: int,
         event_time: int | None = None,
     ) -> Event:
+        if self.readonly:
+            raise StoreError("store was opened read-only")
         if not case_id or not type or not actor:
             raise StoreError("case_id, type and actor are required")
         event_time = record_time if event_time is None else event_time

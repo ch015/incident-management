@@ -1,4 +1,8 @@
-"""Command line interface: ``incman <command>``. See ``incman --help``."""
+"""Command line interface: ``incman <command>``. See ``incman --help``.
+
+Exit codes: 0 OK, 1 verification FAILED (findings), 2 error (bad input,
+missing file, unexpected exception). Inspection commands open stores read-only.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ from pathlib import Path
 
 from . import __version__
 from .core.anchor import AnchorError, HmacSigner, load_key, read_anchors
-from .core.store import EventStore, export_jsonl
+from .core.store import EventStore, StoreError, export_jsonl
 from .core.tamper import TamperError, tamper_copy
 from .core.verify import verify_records
 from .playbook.model import PlaybookError, load_playbook
@@ -21,10 +25,12 @@ def _signer(args: argparse.Namespace) -> HmacSigner | None:
     return None if key is None else HmacSigner(key)
 
 
+class CliError(RuntimeError):
+    pass
+
+
 def _open_existing(path: str) -> EventStore:
-    if not Path(path).is_file():
-        raise SystemExit(f"error: {path} does not exist")
-    return EventStore(path)
+    return EventStore(path, readonly=True)
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -45,10 +51,9 @@ def cmd_demo(args: argparse.Namespace) -> int:
 def cmd_verify(args: argparse.Namespace) -> int:
     with _open_existing(args.db) as store:
         records = store.raw_records(args.case)
-    if not records:
-        print(f"error: case {args.case!r} not found in {args.db}", file=sys.stderr)
-        return 2
-    anchors = read_anchors(args.anchors, args.case) if args.anchors else []
+    anchors = read_anchors(args.anchors, args.case) if args.anchors else None
+    if not records and not anchors:
+        raise CliError(f"case {args.case!r} not found in {args.db}")
     report = verify_records(args.case, records, anchors=anchors, signer=_signer(args))
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
@@ -68,8 +73,7 @@ def cmd_timeline(args: argparse.Namespace) -> int:
     with _open_existing(args.db) as store:
         events = store.events(args.case)
     if not events:
-        print(f"error: case {args.case!r} not found in {args.db}", file=sys.stderr)
-        return 2
+        raise CliError(f"case {args.case!r} not found in {args.db}")
     entries = project(events)
     if args.summary:
         entries = summary(entries)
@@ -82,7 +86,10 @@ def cmd_timeline(args: argparse.Namespace) -> int:
 
 def cmd_export_log(args: argparse.Namespace) -> int:
     with _open_existing(args.db) as store:
-        sys.stdout.buffer.write(export_jsonl(store.events(args.case)))
+        events = store.events(args.case)
+    if not events:
+        raise CliError(f"case {args.case!r} not found in {args.db}")
+    sys.stdout.buffer.write(export_jsonl(events))
     return 0
 
 
@@ -161,8 +168,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (PlaybookError, AnchorError, TamperError, FileExistsError, ValueError) as exc:
+    except (CliError, PlaybookError, AnchorError, TamperError, StoreError, OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # noqa: BLE001 - never let a crash look like exit 1 (FAILED)
+        print(f"error: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
 
 
