@@ -1,7 +1,7 @@
 # incident-management 설계 문서 (DESIGN.md)
 
 - 상태: **v0.1 구현(엔진 핵심)** — 설계는 독립 검토 반영본(v0.1-rc)을 바탕으로 한다. v0.1 구현 범위와 설계와 달라진 점은 §13 v0.1과 §8.4에 적었다. 
-- 작성일: 2026-11-29 (개정 2026-11-29, 보강 2026-11-29: 남은 미확인 항목 재확인과 비용 추정 추가, v0.1 구현 반영 2026-11-29)
+- 작성일: 2026-11-29 (개정 2026-11-29, 보강 2026-11-29: 남은 미확인 항목 재확인과 비용 추정 추가, v0.1 구현 반영 2026-11-29, v0.1 구현 검토 반영 2026-11-29)
 - 라이선스: MIT (본 저장소의 코드와 문서. 외부 표준·스키마·데이터는 각자의 라이선스를 따른다. §4 참조)
 
 > **사실 확인 표기 규칙**
@@ -555,14 +555,17 @@ incident-management/
 | append-only | SQLite UPDATE/DELETE 거부 트리거 | 파일 쓰기 권한이 있는 공격자(A1)는 트리거를 지울 수 있으므로 무결성 근거는 아니다 |
 | 시간 규칙 | `event_time ≤ record_time`, 사건 안에서 `record_time` 비감소 | 나중에 적은 관찰은 `event_time`을 과거로 둔다(RQ2) |
 | 상태 기계 | 전진은 한 단계씩, 후퇴는 언제든 허용(Phase Regression으로 셈), 종료는 post_incident에서만 | §6.2 Phase Regression Count |
-| 게이트 대상 | 현재 단계 이하에 속하고 조건이 성립하는 치명(w=9) 단계 중 완료·건너뜀이 아닌 것 | 전진 전이와 종료에 적용, 후퇴에는 적용하지 않음 |
-| 건너뜀 | 사유(공백 불가)와 행위자와 다른 승인자 필요 | §8.2 "건너뜀 + 사유 + 승인"의 구체화 |
-| 상태와 재생 | 상태는 로그 투영(`apply`)으로만 바뀐다. 재생 시 hard 게이트 위반 전이를 `gate_violations`로 표시 | 엔진을 우회해 저장소에 직접 쓴 기록을 찾기 위함 |
+| 게이트 대상 | 현재 단계 이하에 속하는 치명(w=9) 단계 중 완료·건너뜀이 아닌 것. 조건부 단계(`when`)는 **조건이 한 번이라도 성립한 뒤로는 계속 대상**(단조 규칙). 사실을 되돌려도 빠지지 않으며, 더는 해당하지 않으면 사유·승인과 함께 건너뛴다 | 전진 전이와 종료에 적용, 후퇴에는 적용하지 않음. 단조 규칙은 대응자가 사실을 되돌려 게이트를 피하는 경로를 막기 위함(구현 검토). 사실 기록 주체를 `scenario`로 제한하는 대안은 사람·LLM 대응자가 관찰 결과를 기록하는 정상 흐름을 막아 택하지 않았다 |
+| 건너뜀 | 사유(공백 불가)와 행위자와 다른 승인자 필요. 비교는 대소문자와 앞뒤 공백을 무시 | §8.2 "건너뜀 + 사유 + 승인"의 구체화. **v0.1 한계**: 행위자 등록부가 없어 승인자는 자기 신고 문자열이고, 실제로 다른 사람인지 확인하지 않는다. 등록부는 T3b(v0.6)에서 도입을 검토 |
+| 상태와 재생 | 상태는 로그 투영(`apply`)으로만 바뀐다. 재생은 **엄격 모드**로 엔진 규칙을 모두 다시 검사하고 위반을 `(seq, code)`로 기록한다: `case_opened`는 seq 0에서만, 열기 전·종료 후 이벤트 금지, 알 수 없는 유형, 없는 단계, 범위 밖 단계, 이미 해소된 단계, 승인 없는 건너뜀, 잘못된 전이, hard 게이트 우회, soft 게이트에서 확인 기록 없는 전진, 페이로드의 열린 치명 단계 목록과 재계산 값의 불일치. 플레이북으로 연 사건은 같은 해시의 플레이북 없이는 재생·재열기를 거부한다. `incman verify --playbook`이 이 검사를 실행한다 | 엔진을 우회해 저장소에 직접 쓴 기록을 찾기 위함. 해시를 다시 계산할 수 있는 공격자(A1)가 규칙을 지키는 위조 기록을 쓰는 것은 막지 못한다(그것은 앵커의 역할) |
 | 플레이북 형식 | `incman-playbook/v0`: `action` 단계, `after`, `when{fact, equals}`. 선행 단계가 더 뒤 수명주기 단계에 있으면 거부 | CACAO 내보내기는 v0.5 |
 | 변조 도구 | K1 수정, K2 삭제, K7 전체 재작성(seq 0부터 재계산), K9 꼬리 절단 × A0/A1. 항상 복사본에 쓴다 | 전체 주입기(K1~K9 × A0~A2)는 v0.4 |
 | 의존성 | 런타임 `pyyaml`, `rfc8785`만. pydantic·networkx 미사용(§10) | 목록과 라이선스: `third_party/DEPENDENCIES.md` |
-| JCS 참조 벡터 | 참조 구현 저장소의 테스트 데이터를 커밋하지 않고 `scripts/fetch_jcs_vectors.py`로 고정 커밋에서 내려받아 SHA-256 확인. 내려받지 않으면 해당 테스트 skip. 자체 작성 벡터는 커밋 | 테스트와 네트워크 단계 분리. 출처는 NOTICE |
+| JCS 참조 벡터 | 참조 구현 저장소의 테스트 데이터와 RFC 8785 원문을 커밋하지 않고 `scripts/fetch_jcs_vectors.py`로 내려받아 SHA-256 확인. 부록 B 숫자 예제는 테스트 실행 시 원문에서 읽어 원 JCS 계층과(정수는) 프로젝트 경로로 검사. 참조 벡터는 프로젝트 규칙 안의 입력(`french.json`)만 `canonical_bytes`로도 비교. 내려받지 않으면 해당 테스트 skip. 자체 작성 벡터(정수 경계 포함)는 커밋하고 항상 실행 | 테스트와 네트워크 단계 분리. 출처는 NOTICE |
 | 디렉터리 | §8.3 계획 중 v0.1에 있는 것: `src/incman/{core,case,playbook,timeline}`, `samples/`(데모 플레이북), `cli.py`, `demo.py`, `tests/`, `scripts/`, `third_party/DEPENDENCIES.md`, `.github/workflows/ci.yml`. 플레이북은 `playbook/dsl/`·`graph.py`·`runtime.py`로 나누지 않고 `playbook/model.py` 하나에 두었고, 실행 상태 추적은 `case/engine.py`·`case/state.py`에 있다. `specs/`, `experiments/`, `docs/`, `sim/`, `scoring/`, `evidence/`, `exceptions/`, `export/`, `report/`는 아직 없다 | 해당 버전에서 추가 |
+| 검증기 | 저장소를 SQLite `mode=ro`로 열어 파일을 바꾸지 않는다. 본문 필드 타입을 검사해 어긋나면 `malformed`. `--anchors`를 줬는데 그 사건의 앵커가 없으면 `anchor_none`. 레코드 단위 위치는 `first_bad_seq`, 앵커만으로 잡힌 경우는 범위(`suspect_range`)로 보고하고, 마지막 일치 앵커 이후 레코드 수를 보고한다. 종료 코드 0 OK / 1 FAILED / 2 오류 | 구현 검토 반영 |
+| 결정론의 기준 | JCS 로그(`events.jsonl`)와 그로부터 만든 출력(타임라인, 앵커 파일, 요약). `case.sqlite` 파일 바이트는 Python에 번들된 SQLite 버전에 따라 다를 수 있어 기준에서 뺀다(원인 확인은 하지 않음 ⚠️) | §9.2 "이벤트 로그가 바이트 단위로 같다"는 JCS 로그 기준으로 읽는다 |
+| 요약 타임라인 구성 | v0.1은 메모·관찰값을 요약에서 뺀다. 데모의 `timeline.md`는 전체 타임라인, `timeline-summary.md`가 요약 | 요약 구성은 H3 주 지표(Recall@Δ)의 계산 대상이므로 v0.2 사전 등록 전에 정답 `G_s` 정의와 함께 확정한다(§15) |
 | 인터페이스 | Python API + CLI(`incman demo / verify / timeline / export-log / playbook / tamper`) | §8.2 계획과 같음. `scenario·run·score·export·report` 명령은 해당 버전에서 추가 |
 
 ## 9. 재현성
@@ -654,7 +657,7 @@ incident-management/
 ## 13. 로드맵
 
 ### v0.1: 기반 (엔진 핵심 + T1)
-- **구현 상태(2026-11-29)**: 아래 항목 중 이벤트 저장소, JCS 정규화, 해시 체인, 앵커 H/M, 가상 시계, 상태 기계, 플레이북 YAML v0·그래프·게이트, 자동 타임라인, CONTRIBUTING·NOTICE·의존성 라이선스 표, T1 속성 테스트를 구현했다(세부는 §8.4, 실행 방법은 README). **착수 조건 중 관련 연구 문서(`docs/related-work.md`)는 아직 작성하지 않았다.** 엔진 핵심은 연구 결과를 내지 않는 기반 코드라 먼저 구현했고, 이 문서는 v0.2 사전 등록 초안 전에 작성한다. JCS 참조 벡터 테스트는 내려받기 단계를 돌린 경우에만 실행된다(CI는 별도 job에서 실행).
+- **구현 상태(2026-11-29)**: 아래 항목 중 이벤트 저장소, JCS 정규화, 해시 체인, 앵커 H/M, 가상 시계, 상태 기계, 플레이북 YAML v0·그래프·게이트, 자동 타임라인, CONTRIBUTING·NOTICE·의존성 라이선스 표, T1 속성 테스트를 구현했다(세부는 §8.4, 실행 방법은 README). **착수 조건 중 관련 연구 문서(`docs/related-work.md`)는 아직 작성하지 않았다.** 엔진 핵심은 연구 결과를 내지 않는 기반 코드라 먼저 구현했고, 이 문서는 v0.2 사전 등록 초안 전에 작성한다. JCS 참조 벡터 테스트는 내려받기 단계를 돌린 경우에만 실행된다(CI는 별도 job에서 실행). 같은 날 독립 구현 검토를 반영해 검증기(읽기 전용, 본문 타입, 앵커 대응), 게이트 우회 경로(재열기, 사실 뒤집기), 엄격 재생을 고쳤다(§8.4).
 - **착수 조건**: 관련 연구 조사 문서(`docs/related-work.md`) 완료, §1.1 차별점 확정(SIABench·Elastic 본문 확인은 끝남. 남은 것은 다른 SOC/IR 벤치마크와 체크리스트 문헌의 추가 조사). 단계 ↔ CSF 2.0 하위 범주 대응(§5.2, 하위 범주 문구는 확인됨)을 해석으로 확정.
 - 이벤트 저장소, JCS 정규화, 해시 체인, 앵커(H/M), 가상 시계, 사건 상태 기계(6단계).
 - 플레이북 YAML 형식 v0, 내부 그래프, soft/hard 게이트.
@@ -773,6 +776,7 @@ incident-management/
 | v0.1 의존성 버전(구현 시) | PyPI JSON API 조회(2026-11-29): rfc8785 0.1.4, PyYAML 6.0.4(MIT), pytest 9.2.0(MIT), hypothesis 6.170.24(MPL-2.0), hatchling 1.33.0(MIT). 전이 의존성 포함 전체는 `third_party/DEPENDENCIES.md` | ✅ |
 | `rfc8785` 라이선스 | PyPI `license` 필드는 비어 있고 분류자는 Apache Software License. 저장소 LICENSE 원문은 Apache License 2.0 | ✅ |
 | JCS 참조 테스트 데이터 | `cyberphone/json-canonicalization` LICENSE 원문은 Apache License 2.0(Copyright 2018 Anders Rundgren). GitHub API `license.spdx_id`는 `NOASSERTION`(헤더만 있는 LICENSE 파일이라 판별 실패로 보임). 커밋 `32a48195b9b20fe67b1795e39e4509f14d860b45`(2026-10-11), `testdata/input`·`output` 각 6개 파일의 SHA-256을 `tests/vectors/jcs/SHA256SUMS`에 고정. `rfc8785` 0.1.4가 이 6개 벡터를 모두 통과 | ✅ |
+| RFC 8785 원문 | `rfc-editor.org/rfc/rfc8785.txt` SHA-256 `63d52294…ab240`(2026-11-29). 부록 B 표 25행(NaN·Infinity 포함)을 `rfc8785` 0.1.4가 모두 재현 | ✅ |
 | CI 액션 버전 | `actions/checkout` v7.0.1(커밋 3d3c42e5…), `astral-sh/setup-uv` v10.4.0(커밋 1db35dd8…), GitHub API 태그 조회 | ✅ |
 
 ## 15. 열린 질문
@@ -783,3 +787,4 @@ incident-management/
 4. ~~VCDB 파생 통계를 쓸 것인가~~ → **결정: v0.x에서 쓰지 않는다**(§4.4, 결측 비율 근거).
 5. 정답 이중 작성과 사람 실험 참가자를 어떻게 확보할 것인가? (v0.2 DoD와 연결)
 6. SESOI 값(10%p, 0.15, 0.85, 50%)이 적절한가? 파일럿 후, 사전 등록 동결 전에 근거와 함께 확정한다.
+7. 요약 타임라인에 어떤 이벤트 유형을 넣을 것인가(메모, 관찰값, 게이트 경고 등)? H3의 Recall@Δ가 요약 타임라인으로 계산되므로, v0.2 사전 등록 전에 정답 `G_s`의 항목 유형과 함께 확정한다(§8.4).

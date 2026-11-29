@@ -22,21 +22,25 @@ uv sync --locked                 # 설치 (lock 파일 그대로)
 uv run pytest                    # 전체 테스트 (로컬 fixture만, 네트워크 없음)
 uv run incman demo --out out/demo
 uv run incman verify out/demo/case.sqlite --case case-demo-7 \
-    --anchors out/demo/anchors.jsonl --mac-key-file out/demo/verifier.key
+    --anchors out/demo/anchors.jsonl --mac-key-file out/demo/verifier.key \
+    --playbook src/incman/samples/phishing-mailbox.yaml
 uv run incman timeline out/demo/case.sqlite --case case-demo-7 --summary
 ```
 
-`incman demo`는 합성 샘플 사건(피싱 → 메일함 장악)을 스크립트 대응자로 끝까지 진행하고 `out/demo/`에 SQLite 이벤트 저장소, H 앵커 파일, 정규화 로그(`events.jsonl`), 타임라인(`timeline.json`, `timeline.md`), 요약(`summary.json`)을 쓴다. HMAC 키를 주지 않으면 무작위 키를 `out/demo/verifier.key`(권한 600, git 제외)에 만든다. 출력 예:
+`incman demo`는 합성 샘플 사건(피싱 → 메일함 장악)을 스크립트 대응자로 끝까지 진행하고 `out/demo/`에 SQLite 이벤트 저장소, H 앵커 파일, 정규화 로그(`events.jsonl`), 전체 타임라인(`timeline.json`, `timeline.md`), 요약 타임라인(`timeline-summary.md`), 요약(`summary.json`)을 쓴다. HMAC 키는 `--mac-key-file`, 없으면 환경 변수 `INCMAN_MAC_KEY`를 쓰고, 둘 다 없으면 무작위 키를 `out/demo/verifier.key`(권한 600, git 제외)에 만든다(`verify`와 같은 순서). 출력 예:
 
 ```
 case case-demo-7  gate=soft  seed=7
 events: 27  head: 680f15eda4680a5f...
 gate warnings: 1  gate blocks: 0  regressions: 0
 open applicable steps at close: none
-verify: OK (4 anchors, HMAC checked)
+verify: OK (4 anchors, HMAC checked; key from new random key in OUT/verifier.key)
+replay: OK
 ```
 
-스크립트 대응자는 격리 단계에서 치명 단계 하나(`revoke-sessions`)를 일부러 빠뜨린다. `--gate none`이면 그대로 넘어가 열린 단계가 남고, `soft`면 경고, `hard`면 차단이 기록된다. 같은 시드와 키면 출력 파일이 바이트 단위로 같다.
+스크립트 대응자는 격리 단계에서 치명 단계 하나(`revoke-sessions`)를 일부러 빠뜨린다. `--gate none`이면 그대로 넘어가 열린 단계가 남고, `soft`면 경고, `hard`면 차단이 기록된다. 같은 시드와 키면 `events.jsonl`, `timeline.json`, `timeline.md`, `timeline-summary.md`, `anchors.jsonl`, `summary.json`이 바이트 단위로 같다(Python 3.12~3.14에서 확인, CI가 비교). 결정론의 기준은 JCS 로그(`events.jsonl`)다. `case.sqlite` 파일 자체는 Python에 번들된 SQLite 버전에 따라 바이트가 다를 수 있어 비교 대상이 아니다.
+
+`verify`는 해시 체인, `--anchors`(H), HMAC 키(M), `--playbook`(엄격 재생: 엔진 규칙을 어긴 기록 탐지)를 검사한다. 저장소 파일은 읽기 전용으로 열며 고치지 않는다. 종료 코드는 0 OK, 1 FAILED(발견 사항 있음), 2 오류(파일 없음, 잘못된 입력 등)다. `--anchors`를 줬는데 그 사건의 앵커가 하나도 없으면 OK가 아니라 FAILED(`anchor_none`)다.
 
 변조 탐지를 직접 보려면 복사본을 변조한 뒤 검증한다(원본은 바꾸지 않는다).
 
@@ -47,7 +51,9 @@ uv run incman verify out/tampered.sqlite --case case-demo-7  # 앵커 없음: OK
 uv run incman verify out/tampered.sqlite --case case-demo-7 --anchors out/demo/anchors.jsonl  # FAILED
 ```
 
-선택 단계(네트워크 필요, 테스트와 분리): RFC 8785 참조 구현의 테스트 데이터를 내려받아 SHA-256을 확인한 뒤 참조 벡터 테스트를 돌린다. 내려받지 않으면 이 6개 테스트는 skip된다.
+앵커로만 잡힌 경우 출력은 변조 위치를 한 레코드로 짚지 않고 범위로 준다(`anchors place the change in seq 16..23`: 마지막으로 일치한 앵커 다음부터 처음 어긋난 앵커까지). 레코드 단위 증거(해시·체인·MAC 불일치)가 있으면 `first bad seq`로 보고한다. 변조 모드: K1 = `--mode edit`, K2 = `--mode delete`, K9 = `--mode truncate`, K7(전체 재작성) = `--mode edit --seq 0 --recompute`. `--recompute`가 없으면 공격자 A0, 있으면 A1이다.
+
+선택 단계(네트워크 필요, 테스트와 분리): RFC 8785 참조 구현의 테스트 데이터와 RFC 8785 원문(부록 B 숫자 예제용)을 내려받아 SHA-256을 확인한 뒤 참조 벡터 테스트를 돌린다. 내려받지 않으면 이 13개 테스트는 skip된다. 내려받은 뒤에도 프로젝트 정규화 경로 비교 중 5개는 입력이 프로젝트 규칙 밖이라 skip된다(아래 알려진 제약).
 
 ```sh
 uv run python scripts/fetch_jcs_vectors.py
@@ -66,15 +72,15 @@ uv run pytest tests/test_jcs_reference.py
 | RFC 8785 JCS 정규화 + 프로젝트 제한(부동소수점 금지, NFC, null 필드 제거, 안전 정수 범위) | `core/canon.py` | 자체 벡터 + 참조 벡터(내려받은 경우) |
 | 해시 체인 `hash = SHA-256(JCS(body))`, 사건 ID 기반 genesis | `core/event.py` | 해시 정의 테스트 |
 | 앵커 H(외부 머리 해시 파일, m 이벤트마다 + 종료 시점)와 M(레코드별 HMAC-SHA-256) | `core/anchor.py` | `tests/test_tamper_matrix.py` |
-| 무결성 검증기와 위치 보고(first bad seq) | `core/verify.py`, `incman verify` | 같음 |
-| 변조 도구: K1 수정, K2 삭제, K7 전체 재작성, K9 꼬리 절단 × A0/A1 | `core/tamper.py`, `incman tamper` | 기대 탐지 행렬의 해당 칸과 일치 |
+| 무결성 검증기(본문 타입 검사 포함, 읽기 전용), 위치 보고(레코드 단위는 first bad seq, 앵커만으로는 범위), 앵커 대응 수와 마지막 앵커 이후 레코드 수 | `core/verify.py`, `incman verify` | `tests/test_verify_*.py`, `tests/test_cli_readonly.py` |
+| 변조 도구: K1 수정, K2 삭제, K7 전체 재작성(`edit --seq 0 --recompute`), K9 꼬리 절단 × A0/A1 | `core/tamper.py`, `incman tamper` | 기대 탐지 행렬의 해당 칸과 일치 |
 | 가상 시계, 시드 계층 | `core/clock.py`, `core/seeds.py` | `tests/test_clock_seeds.py` |
 | 6단계 상태 기계(한 단계씩 전진, 후퇴 허용·횟수 기록) | `case/phases.py` | `tests/test_engine.py` |
 | 플레이북 YAML 형식 v0(단계, 선후 관계, 조건 `when`), 검증, 안정적 위상 정렬 | `playbook/model.py`, `incman playbook` | `tests/test_playbook.py` |
-| 게이트 none/soft/hard, 건너뜀(사유 + 행위자와 다른 승인자) | `case/engine.py` | 엔진 테스트 + 속성 테스트 |
-| 상태 = 로그 투영(재생 시 같은 상태, 우회 기록 탐지) | `case/state.py` | 재생 테스트 |
+| 게이트 none/soft/hard, 건너뜀(사유 + 행위자와 다른 승인자). 조건부 치명 단계는 한 번 적용되면 계속 게이트 대상(사실을 되돌려도 빠지지 않음). 플레이북으로 연 사건은 같은 플레이북 없이 다시 열 수 없음 | `case/engine.py` | 엔진·게이트 우회·속성 테스트 |
+| 상태 = 로그 투영. 엄격 재생으로 엔진을 우회한 기록 탐지(중복 `case_opened`, 없는 단계, 승인 없는 건너뜀, 게이트 우회 등), `incman verify --playbook` | `case/state.py` | `tests/test_replay_strict.py` |
 | 자동 타임라인(event_time/record_time 분리, 요약 타임라인, JSON/Markdown) | `timeline/projection.py`, `incman timeline` | 속성 테스트 |
-| T1 속성 테스트: hard 게이트 우회 불가, 투영 완전성, 바이트 결정론 | `tests/test_properties.py`, `tests/test_determinism.py` | hypothesis(derandomize) |
+| T1 속성 테스트: hard 게이트 우회 불가(재열기·사실 뒤집기 포함), 거부된 호출은 로그에 흔적 없음, 투영 완전성, 바이트 결정론 | `tests/test_properties.py`, `tests/test_determinism.py` | hypothesis(derandomize) |
 
 **안 되는 것 (설계에만 있음)**
 
@@ -88,6 +94,9 @@ uv run pytest tests/test_jcs_reference.py
 
 **알려진 제약**
 
+- 행위자와 승인자는 등록부 없이 문자열로 기록한다. "다른 승인자" 규칙은 대소문자와 앞뒤 공백만 무시하고 비교하며, 실제로 다른 사람인지는 확인하지 못한다.
+- 요약 타임라인에 들어가는 이벤트 유형(현재 메모·관찰값 제외)은 v0.2 사전 등록 전에 정답 `G_s` 정의와 함께 확정한다.
+- 참조 벡터 중 프로젝트 정규화 경로로도 비교하는 것은 `french.json` 하나다. 나머지는 실수, 배열 안 null, NFC가 아닌 문자열을 포함해 프로젝트 규칙상 거부되거나 바뀌므로 그 비교는 skip된다(원 JCS 계층 비교는 모두 실행).
 - HMAC 키는 설계상 검증자만 가져야 하지만, v0.1에서는 쓰는 프로세스가 같은 키로 서명한다. 키 분리는 배치 방식의 문제로 남겨 두었다.
 - SQLite 트리거는 사고나 단순 오용만 막는다. 파일 쓰기 권한이 있는 공격자는 트리거를 지울 수 있다. 무결성은 해시 체인과 앵커에 의존한다.
 - `rfc8785` 패키지의 마지막 릴리스는 2024-09다. 참조 벡터 테스트로 확인했지만 내려받기 단계를 돌려야 실행된다.
