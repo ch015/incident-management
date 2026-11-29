@@ -1,6 +1,6 @@
 # incident-management
 
-> **상태: 설계 단계 (v0.1-rc, 코드 없음).** 설계 문서는 [DESIGN.md](DESIGN.md)에 있다. 독립 검토와 그 처리 내역은 [REVIEW.md](REVIEW.md), [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md)에 있다.
+> **상태: 설계 단계 (v0.1-rc, 코드 없음).** 설계 문서는 [DESIGN.md](DESIGN.md)에 있다. 독립 설계 검토를 반영했다(검토 기록은 저장소 밖에 별도 보관).
 
 보안 사고 대응 수명주기(탐지 → 분류 → 격리 → 근절 → 복구 → 사후검토)를 다루는 **연구용 오픈소스 사고 관리 엔진**이다. 다음 질문에 답하는 것이 목표다.
 

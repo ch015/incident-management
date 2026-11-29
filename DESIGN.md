@@ -1,6 +1,6 @@
 # incident-management 설계 문서 (DESIGN.md)
 
-- 상태: **초안 v0.1-rc (코드 없음)** — 독립 검토(REVIEW.md) 반영본. 처리 내역은 REVIEW-RESPONSE.md
+- 상태: **초안 v0.1-rc (코드 없음)** — 독립 검토 반영본. 
 - 작성일: 2026-11-29 (개정 2026-11-29)
 - 라이선스: MIT (본 저장소의 코드와 문서. 외부 표준·스키마·데이터는 각자의 라이선스를 따른다. §4 참조)
 
@@ -664,7 +664,7 @@ incident-management/
 
 ## 14. 사실 확인 로그
 
-확인일: 2026-11-29. 방법: 표준 기관 공식 페이지(NIST CSRC 페이지 직접 열람, OASIS·ISO 검색 결과), RFC Editor 원문(`rfc-editor.org/rfc/rfcNNNN.txt`) 직접 열람, GitHub REST API(`license.spdx_id`, `archived`, `pushed_at`, `/license` 원문, `/releases`, 저장소 트리, 스키마 파일), PyPI JSON API, VCDB joined 데이터 직접 집계. 1차 개정에서 검토자 지적(REVIEW.md)을 모두 독립적으로 다시 확인했다.
+확인일: 2026-11-29. 방법: 표준 기관 공식 페이지(NIST CSRC 페이지 직접 열람, OASIS·ISO 검색 결과), RFC Editor 원문(`rfc-editor.org/rfc/rfcNNNN.txt`) 직접 열람, GitHub REST API(`license.spdx_id`, `archived`, `pushed_at`, `/license` 원문, `/releases`, 저장소 트리, 스키마 파일), PyPI JSON API, VCDB joined 데이터 직접 집계. 1차 개정에서 검토자 지적을 모두 독립적으로 다시 확인했다.
 
 | 항목 | 결과 | 상태 |
 |---|---|---|
