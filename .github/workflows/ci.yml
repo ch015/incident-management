@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run pytest
+      - name: Sample run is byte-identical across processes
+        run: |
+          python3 -c "print('ab' * 32)" > "$RUNNER_TEMP/test.key"
+          for d in a b; do
+            uv run incman demo --out "$RUNNER_TEMP/demo-$d" --mac-key-file "$RUNNER_TEMP/test.key"
+          done
+          for f in events.jsonl timeline.json timeline.md anchors.jsonl summary.json; do
+            cmp "$RUNNER_TEMP/demo-a/$f" "$RUNNER_TEMP/demo-b/$f"
+          done
+
+  reference-vectors:
+    # Network step kept apart from the test job: downloads RFC 8785 reference
+    # data, checks SHA-256 sums, then runs only the reference-vector tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run python scripts/fetch_jcs_vectors.py --timeout 30
+      - run: uv run pytest tests/test_jcs_reference.py
