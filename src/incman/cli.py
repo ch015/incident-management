@@ -58,12 +58,21 @@ def cmd_verify(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     else:
-        checks = ["hash chain"] + (["H anchors"] if args.anchors else []) + (["HMAC"] if report.macs_checked else [])
+        checks = ["hash chain"] + (["H anchors"] if report.anchors_given else []) + (["HMAC"] if report.macs_checked else [])
         print(f"case {report.case_id}: {report.records} records, checked {', '.join(checks)}")
+        if report.anchors_given:
+            print(
+                f"anchors: {report.anchors_checked} anchors given, {report.anchors_matched} matched; "
+                f"{report.records_after_last_anchor} records after the last anchor (not covered by H)"
+            )
         if report.ok:
             print(f"OK  head seq {report.head_seq} hash {report.head_hash}")
         else:
-            print(f"FAILED  {len(report.findings)} finding(s), first bad seq {report.first_bad_seq}")
+            where = f"first bad seq {report.first_bad_seq}" if report.first_bad_seq is not None else "no record-level finding"
+            if report.suspect_range:
+                lo, hi = report.suspect_range
+                where += f"; anchors place the change in seq {lo}..{hi}"
+            print(f"FAILED  {len(report.findings)} finding(s), {where}")
             for f in report.findings:
                 print(f"  seq {f.seq}: {f.code}: {f.detail}")
     return 0 if report.ok else 1

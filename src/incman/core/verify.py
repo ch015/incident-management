@@ -9,7 +9,14 @@ Checks, in order, for every stored record:
 * ``record_time`` does not decrease, ``event_time <= record_time``;
 * with an HMAC key: the record's MAC                   -> ``mac_missing`` / ``mac_mismatch``;
 * with H anchors: each anchor's (seq, hash, count)      -> ``anchor_mismatch`` /
-  ``anchor_beyond_log`` (the log ends before an anchored record: truncation).
+  ``anchor_beyond_log`` (the log ends before an anchored record: truncation);
+  an anchor file with no line for this case is ``anchor_none``, never OK.
+
+Localisation: ``first_bad_seq`` comes from record-level findings only. When
+only H anchors disagree, the change lies after the last matching anchor and
+at or before the first mismatching one; that interval is ``suspect_range``.
+Records after the last anchor are not covered by H (DESIGN.md §5.5 ①⑥) and are
+counted in ``records_after_last_anchor``.
 
 What it cannot see is spelled out in DESIGN.md §5.5: tampering before
 recording (K6), consistent time forgery (K8), truncation after the last anchor
@@ -46,6 +53,10 @@ class VerifyReport:
     anchors_checked: int
     macs_checked: bool
     findings: list[Finding] = field(default_factory=list)
+    anchors_given: bool = False
+    anchors_matched: int = 0
+    records_after_last_anchor: int | None = None
+    suspect_range: tuple[int, int] | None = None
 
     @property
     def ok(self) -> bool:
@@ -53,7 +64,7 @@ class VerifyReport:
 
     @property
     def first_bad_seq(self) -> int | None:
-        seqs = [f.seq for f in self.findings if f.seq is not None]
+        seqs = [f.seq for f in self.findings if f.seq is not None and f.code not in ANCHOR_CODES]
         return min(seqs) if seqs else None
 
     def to_dict(self) -> dict[str, Any]:
@@ -61,6 +72,9 @@ class VerifyReport:
         data["ok"] = self.ok
         data["first_bad_seq"] = self.first_bad_seq
         return data
+
+
+ANCHOR_CODES = frozenset({"anchor_mismatch", "anchor_beyond_log", "anchor_malformed", "anchor_none"})
 
 
 def verify_records(
@@ -111,12 +125,14 @@ def verify_records(
         expected_prev = rec.hash
 
     head_seq = records[-1].seq if records else None
-    for anchor in anchors or ():
-        if anchor.case_id != case_id:
-            continue
+    mine = sorted((a for a in anchors or () if a.case_id == case_id), key=lambda a: (a.seq, a.line))
+    matched: list[int] = []
+    bad: list[int] = []
+    for anchor in mine:
         if anchor.count != anchor.seq + 1:
             findings.append(Finding("anchor_malformed", anchor.seq, f"anchor line {anchor.line}: count != seq + 1"))
         if anchor.seq not in stored_hashes:
+            bad.append(anchor.seq)
             if head_seq is None or anchor.seq > head_seq:
                 findings.append(
                     Finding("anchor_beyond_log", anchor.seq, f"anchor line {anchor.line}: log ends at {head_seq}")
@@ -124,7 +140,21 @@ def verify_records(
             else:
                 findings.append(Finding("anchor_mismatch", anchor.seq, f"anchor line {anchor.line}: record missing"))
         elif stored_hashes[anchor.seq] != anchor.hash:
+            bad.append(anchor.seq)
             findings.append(Finding("anchor_mismatch", anchor.seq, f"anchor line {anchor.line}: hash differs"))
+        else:
+            matched.append(anchor.seq)
+    if anchors is not None and not mine:
+        findings.append(Finding("anchor_none", None, f"anchor file has no anchor for case {case_id!r}"))
+    suspect_range = None
+    if bad:
+        first_bad = min(bad)
+        good_before = [m for m in matched if m < first_bad]
+        suspect_range = ((max(good_before) + 1) if good_before else 0, first_bad)
+    after_last = None
+    if anchors is not None:
+        last = max(matched) if matched else -1
+        after_last = max(0, (head_seq if head_seq is not None else -1) - last)
 
     findings.sort(key=lambda f: (f.seq if f.seq is not None else -1, f.code))
     return VerifyReport(
@@ -132,7 +162,11 @@ def verify_records(
         records=len(records),
         head_seq=head_seq,
         head_hash=records[-1].hash if records else None,
-        anchors_checked=sum(1 for a in anchors or () if a.case_id == case_id),
+        anchors_checked=len(mine),
         macs_checked=signer is not None,
         findings=findings,
+        anchors_given=anchors is not None,
+        anchors_matched=len(matched),
+        records_after_last_anchor=after_last,
+        suspect_range=suspect_range,
     )
