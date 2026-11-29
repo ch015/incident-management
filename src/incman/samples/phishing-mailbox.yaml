@@ -1,0 +1,68 @@
+# Synthetic sample playbook for the v0.1 demo. Written for this project from
+# general incident-response practice; it is not taken from any organisation.
+# Identifiers in the demo use documentation-only ranges (RFC 2606, RFC 5737).
+format: incman-playbook/v0
+id: pb-phishing-mailbox
+name: Phishing leading to mailbox takeover (sample)
+version: "0.1"
+description: >
+  Minimal sample covering all six phases, predecessor edges, parallel
+  branches and one conditional step. Weights: 9 critical, 3 important, 1 normal.
+steps:
+  - id: confirm-alert
+    name: Confirm the alert is a true positive
+    phase: detection
+    weight: 3
+  - id: scope-mailboxes
+    name: Identify affected mailboxes and suspicious sign-ins
+    phase: triage
+    weight: 9
+    after: [confirm-alert]
+  - id: classify-severity
+    name: Classify severity and notify the incident lead
+    phase: triage
+    weight: 3
+    after: [confirm-alert]
+  - id: preserve-mail-logs
+    name: Export sign-in and mailbox audit logs before making changes
+    phase: containment
+    weight: 9
+    after: [scope-mailboxes]
+  - id: reset-credentials
+    name: Reset credentials of affected accounts
+    phase: containment
+    weight: 9
+    after: [preserve-mail-logs]
+  - id: revoke-sessions
+    name: Revoke active sessions and refresh tokens
+    phase: containment
+    weight: 9
+    after: [scope-mailboxes]
+  - id: remove-forwarding-rules
+    name: Remove attacker-created forwarding and inbox rules
+    phase: eradication
+    weight: 9
+    after: [reset-credentials]
+  - id: block-sender
+    name: Block the phishing sender domain at the mail gateway
+    phase: eradication
+    weight: 3
+  - id: recover-deleted-mail
+    name: Recover mail the attacker deleted
+    phase: recovery
+    weight: 3
+    when: {fact: mail_deleted, equals: true}
+  - id: restore-access
+    name: Restore normal mailbox access for the users
+    phase: recovery
+    weight: 3
+    after: [remove-forwarding-rules]
+  - id: write-review
+    name: Write the post-incident review
+    phase: post_incident
+    weight: 9
+  - id: update-playbook
+    name: Record playbook changes from the review
+    phase: post_incident
+    weight: 1
+    after: [write-review]
