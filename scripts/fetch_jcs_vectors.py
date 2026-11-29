@@ -1,4 +1,4 @@
-"""Download the RFC 8785 reference test data and check SHA-256 sums.
+"""Download the RFC 8785 reference test data and RFC text, and check SHA-256 sums.
 
 Network step, kept apart from the test suite (tests never download).
 Usage: uv run python scripts/fetch_jcs_vectors.py [--timeout SECONDS]
@@ -32,8 +32,13 @@ def expected() -> dict[str, str]:
     return out
 
 
-def remote_path(name: str) -> str:
-    return name if name == "LICENSE" else f"testdata/{name}"
+RFC_URL = "https://www.rfc-editor.org/rfc/rfc8785.txt"
+
+
+def url_for(name: str) -> str:
+    if name == "rfc8785.txt":
+        return RFC_URL
+    return BASE + (name if name == "LICENSE" else f"testdata/{name}")
 
 
 def main() -> int:
@@ -44,7 +49,7 @@ def main() -> int:
     for name, digest in expected().items():
         target = DEST / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        url = BASE + remote_path(name)
+        url = url_for(name)
         with urllib.request.urlopen(url, timeout=args.timeout) as resp:  # noqa: S310 (fixed https URL)
             data = resp.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:

@@ -4,6 +4,8 @@
 # reference implementation. The files are NOT committed; run
 #   uv run python scripts/fetch_jcs_vectors.py
 # to download them into tests/vectors/jcs/downloaded/ and check these hashes.
+# rfc8785.txt is the RFC text from the RFC Editor (IETF Trust); its Appendix B
+# number samples are read at test time and not copied into the repository.
 6821faaddedf2d78c95bb6d98b127e9e616097afd2f6bcc34389f000d13ab12d  LICENSE
 e503b6d71d1afa595b1c74b1016445c944cd89f90418066b23de1aeda7d17563  input/arrays.json
 03676a951cd8753ac62589f72eb2105cc782c33425418cfe1d517c111f6e5d5a  input/french.json
@@ -17,3 +19,4 @@ d99d0ebdcb0033cb858cfa830ae46bc0fb3309413b271f1da828c89901a27ed5  output/french.
 0d99aad92a125196ff887876643fd3206786a84ddce2cee52ba4ad256d2381d3  output/unicode.json
 2d5e01a318d0f0879ab568c4be289c8b1f64ef8921a53c6277d5e069978baacb  output/values.json
 6af595a9aa80110b964b4de3f82a05fa6ae7423005019bacfa2620dddc4e94d1  output/weird.json
+63d52294eb0e3f0014174288186d388b4ddbf2c67d1ce8af1d9726eb0c3ab240  rfc8785.txt

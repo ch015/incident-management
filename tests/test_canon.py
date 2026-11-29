@@ -64,3 +64,19 @@ def test_canonical_form_is_a_fixed_point(value):
     # Output is valid UTF-8 and already NFC.
     text = first.decode("utf-8")
     assert unicodedata.normalize("NFC", text) == text
+
+
+# IMPL-REVIEW I-m11: integer edge cases on the project path (canonical_bytes).
+@pytest.mark.parametrize(
+    "value,expected",
+    [(0, b"0"), (-0, b"0"), (MAX_SAFE_INTEGER, b"9007199254740991"), (-MAX_SAFE_INTEGER, b"-9007199254740991"), (10**15, b"1000000000000000")],
+)
+def test_integer_serialisation_on_the_project_path(value, expected):
+    assert canonical_bytes(value) == expected
+
+
+@pytest.mark.parametrize("value", [2**53, -(2**53), 2**68])
+def test_integers_that_need_float_rounding_are_refused(value):
+    # JCS would print 2**68 as 295147905179352830000 (rounded); the project refuses instead.
+    with pytest.raises(CanonicalizationError):
+        canonical_bytes(value)
