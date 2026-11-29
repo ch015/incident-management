@@ -1,7 +1,7 @@
 # incident-management 설계 문서 (DESIGN.md)
 
 - 상태: **초안 v0.1-rc (코드 없음)** — 독립 검토 반영본. 
-- 작성일: 2026-11-29 (개정 2026-11-29)
+- 작성일: 2026-11-29 (개정 2026-11-29, 보강 2026-11-29: 남은 미확인 항목 재확인과 비용 추정 추가)
 - 라이선스: MIT (본 저장소의 코드와 문서. 외부 표준·스키마·데이터는 각자의 라이선스를 따른다. §4 참조)
 
 > **사실 확인 표기 규칙**
@@ -99,10 +99,10 @@
 |---|---|---|---|
 | NIST SP 800-61 Rev. 3, *Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile* | 2025-04 발행, Rev. 2 대체. DOI 10.6028/NIST.SP.800-61r3 | 상위 개념 틀. 단계·범주 대응표 | ✅ |
 | NIST SP 800-61 Rev. 2, *Computer Security Incident Handling Guide* | 2012-08 발행, 2025-04-03 철회(Rev. 3으로 대체) | 6단계 상태 기계의 역사적 근거(격리·근절·복구 구분) | ✅ |
-| NIST CSF 2.0 (CSWP 29, 2024-02-26) | Respond: RS.MA, RS.AN, RS.CO, RS.MI / Recover: RC.RP, RC.CO / Identify: ID.IM(Improvement, CSF 1.1의 RS.IM·RC.IM 이관) | 단계 → 범주 대응 | ✅(범주 수준) ⚠️(하위 범주 ID와 문구는 원문 대조 필요) |
+| NIST CSF 2.0 (CSWP 29, 2024-02-26) | Respond: RS.MA, RS.AN, RS.CO, RS.MI / Recover: RC.RP, RC.CO / Identify: ID.IM(Improvement, CSF 1.1의 RS.IM·RC.IM 이관) | 단계 → 하위 범주 대응(§5.2) | ✅ 범주·하위 범주 ID와 문구(NIST CPRT의 CSF 2.0 Core 내보내기, 2026-11-29) |
 | CISA *Federal Government Cybersecurity Incident and Vulnerability Response Playbooks* | 2021-11 발행(2023·2024 재게시) | 참조 시나리오의 필수 단계 목록 작성 시 공개 체크리스트로 참고 | ✅ |
 | ISO/IEC 27035-1:2023, 27035-2:2023 | 2판, 2023-02 | 용어·단계 비교(본문 인용 없음) | ✅ |
-| ISO/IEC 27037:2012 | 2018 재확인 | 증거 식별·수집·획득·보존 용어 | ✅ (2018 이후 재검토 여부 ⚠️) |
+| ISO/IEC 27037:2012 | 2018 재확인. 2018 이후 새 판·DIS는 찾지 못함 | 증거 식별·수집·획득·보존 용어 | ✅ (2018 이후 재검토 결과 ⚠️, §14) |
 | RFC 3227 (BCP 55) *Guidelines for Evidence Collection and Archiving* | 2002-02. §2.1 Order of Volatility, §4.1 Chain of Custody | 휘발성 순서, 수집 원칙 → 증거 시나리오 정답 | ✅ |
 | NIST SP 800-86 *Guide to Integrating Forensic Techniques into Incident Response* | 2006-08 발행. CSRC 페이지에 철회 표기 없음 | 증거 처리 참고 | ✅ |
 
@@ -112,10 +112,10 @@
 
 | 대상 | 버전/상태 | 라이선스 | 용도 | 상태 |
 |---|---|---|---|---|
-| CACAO Security Playbooks | v2.0, OASIS Committee Specification 01 (2023-11-27, 공지 2023-12-13). OASIS Standard 승격 근거는 찾지 못함 | 명세: OASIS IPR(Non-Assertion Mode) | 플레이북 내보내기 형식 | ✅ / 승격 여부 ⚠️ |
-| `oasis-open/cacao-json-schemas` | **OASIS TC Open Repository**(거버넌스가 TC 절차와 분리됨). JSON Schema draft-07. workflow step 8종(`start`, `end`, `action`, `playbook-action`, `parallel`, `if-condition`, `while-condition`, `switch-condition`), step 연결 필드 `on_completion`/`on_success`/`on_failure`, command 유형은 **열린 어휘 `command-type-ov`의 12개 값**(`manual`, `bash`, `caldera-cmd`, `elastic`, `http-api`, `jupyter`, `kestrel`, `openc2-http`, `powershell`, `sigma`, `ssh`, `yara`). 마지막 푸시 2024-08-08 | Apache-2.0 | 내보낸 플레이북 검증(필요조건일 뿐 충분조건 아님, §13 v0.5) | ✅ / 규범성 ⚠️(비규범일 가능성 높음) |
+| CACAO Security Playbooks | v2.0, OASIS Committee Specification 01 (2023-11-27, 공지 2023-12-13). OASIS 문서 저장소 `v2.0/`에는 csd01~csd05와 cs01만 있고 `os` 단계가 없다 → **2026-11-29 기준 OASIS Standard 아님** | 명세: OASIS IPR(Non-Assertion Mode) | 플레이북 내보내기 형식. 구현 기준은 CS01 | ✅ |
+| `oasis-open/cacao-json-schemas` | **OASIS TC Open Repository**(거버넌스가 TC 절차와 분리됨). JSON Schema draft-07. workflow step 8종(`start`, `end`, `action`, `playbook-action`, `parallel`, `if-condition`, `while-condition`, `switch-condition`), step 연결 필드 `on_completion`/`on_success`/`on_failure`, command 유형은 **열린 어휘 `command-type-ov`의 12개 값**(`manual`, `bash`, `caldera-cmd`, `elastic`, `http-api`, `jupyter`, `kestrel`, `openc2-http`, `powershell`, `sigma`, `ssh`, `yara`). 마지막 푸시 2024-08-08 | Apache-2.0 | 내보낸 플레이북 검증(필요조건일 뿐 충분조건 아님, §13 v0.5) | ✅ / **비규범** ✅: CS01 명세는 규범 기계 판독 내용을 "별도 평문 파일"로 배포한다고 적는데, CS01 매니페스트(ZIP 7개 파일: html·pdf·docx·DIFF·이미지)에 JSON 스키마가 없다 |
 | `cyentific-rni/cacao-roaster` (CACAO 플레이북 편집기) | — | Apache-2.0 + OASIS 명세 비주장 약정(API는 NOASSERTION 표시) | 상호운용 수동 확인용(코드 사용 안 함) | ✅ |
-| STIX | v2.1, OASIS Standard (2021-06-10). Errata 01은 **Committee Specification Draft 01**(2025-04, 공개 검토 2025-05-07 종료)이며 승인 근거는 찾지 못함 | 명세: OASIS | 관찰·지표·관계 내보내기. **구현 기준은 2021 OASIS Standard** | ✅ / Errata 승인 ⚠️ |
+| STIX | v2.1, OASIS Standard (2021-06-10). Errata 01은 **Committee Specification Draft 01**(2025-04, 공개 검토 2025-05-07 종료). `v2.1/errata01/` 디렉터리에 `csd01`만 있고 최신 문서 표지도 "Draft 01 of Errata 01" → **2026-11-29 기준 승인되지 않음** | 명세: OASIS | 관찰·지표·관계 내보내기. **구현 기준은 2021 OASIS Standard** | ✅ |
 | `oasis-open/cti-python-stix2` | 최신 릴리스 v3.0.2 (2026-02-12) | BSD-3-Clause | STIX 객체 생성·검증 | ✅ |
 | `oasis-open/cti-stix2-json-schemas` | 비규범(non-normative) 스키마 | BSD-3-Clause | 보조 검증 | ✅ |
 | VERIS 스키마 (`vz-risk/veris`) | 최신 릴리스 v1.4.0 (2025-11-26). `timeline`은 incident(연월일시), compromise/exfiltration/discovery/containment(단위+값) | **CC BY-SA 4.0** | 사건 요약 내보내기(§4.5 분리 정책) | ✅ |
@@ -182,14 +182,15 @@ s = ( W_s,  Σ_s,  R_s,  P_s,  G_s,  D_s,  Ev_s,  Xc_s,  meta )
 
 | 엔진 단계 | NIST SP 800-61r2 단계(역사적) | CSF 2.0 범주(대응 후보) | 상태 |
 |---|---|---|---|
-| detection(탐지) | Detection & Analysis | DE(Detect) → RS.MA 시작 | ⚠️ 대응 방식은 작성자 해석 |
-| triage(분류) | Detection & Analysis | RS.MA, RS.AN | ⚠️ |
-| containment(격리) | Containment | RS.MI | ⚠️ |
-| eradication(근절) | Eradication | RS.MI | ⚠️ |
-| recovery(복구) | Recovery | RC.RP, RC.CO | ⚠️ |
-| post_incident(사후검토) | Post-Incident Activity | ID.IM, RS.CO | ⚠️ |
+| detection(탐지) | Detection & Analysis | DE(Detect) 결과를 받아 RS.MA-02(보고 분류·검증) | 🎯 해석 |
+| triage(분류) | Detection & Analysis | RS.MA-03(분류·우선순위), RS.MA-04(상향), RS.AN-03(경위·근본 원인), RS.AN-08(규모 추정) | 🎯 해석 |
+| containment(격리) | Containment | RS.MI-01(격리) | 🎯 해석 |
+| eradication(근절) | Eradication | RS.MI-02(근절) | 🎯 해석 |
+| recovery(복구) | Recovery | RS.MA-05(복구 개시 기준), RC.RP-01~06, RC.CO-03·04 | 🎯 해석 |
+| post_incident(사후검토) | Post-Incident Activity | ID.IM-03·04, RS.CO-02·03 | 🎯 해석 |
+| (단계 공통) 자동 타임라인·증거 연계 | — | RS.AN-06(조사 행위 기록, 무결성·출처 보존), RS.AN-07(사고 데이터·메타데이터 수집, 무결성·출처 보존) | 🎯 해석 |
 
-범주 이름과 ID 자체(ID.IM 포함)는 ✅이지만, **어느 단계가 어느 범주에 대응하는지는 이 프로젝트의 해석**이다. v0.1에서 CSWP 29 원문 하위 범주와 대조해 확정한다.
+하위 범주 ID와 문구는 NIST CPRT의 CSF 2.0 Core 내보내기(`csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all`, 2026-11-29 조회)로 확인했다 ✅. 예: RS.MI-01 "Incidents are contained", RS.MI-02 "Incidents are eradicated", RS.AN-06 "Actions performed during an investigation are recorded, and the records' integrity and provenance are preserved". RS.AN-01·02·04·05, RS.CO-01·04·05, RC.CO-01·02는 CSF 2.0에서 철회되었으므로 쓰지 않는다 ✅. **어느 단계가 어느 하위 범주에 대응하는지는 사실이 아니라 이 프로젝트의 해석(🎯)**이다. RS.AN-06·07은 RQ2(타임라인)와 RQ3(증거 연계)가 CSF 2.0의 어느 결과(outcome)를 다루는지 보여 주는 근거로 쓴다.
 
 ### 5.3 시나리오 계열
 
@@ -472,8 +473,8 @@ s = ( W_s,  Σ_s,  R_s,  P_s,  G_s,  D_s,  Ev_s,  Xc_s,  meta )
 
 - **이벤트 소싱**: 모든 변경은 `Event{seq, case_id, type, actor, event_time, record_time, payload, prev_hash}`로 저장하고, 해시 `hash`는 별도 열에 둔다. 자동 타임라인은 이 로그의 투영이며 별도 저장소가 아니다. `event_time`과 `record_time`의 분리가 RQ2의 핵심이다.
 - **해시 입력 정의**: `hash_n = SHA-256( JCS(event_n) )`. 여기서 `event_n`은 위 필드 전부(`prev_hash = hash_{n−1}` 포함, `hash` 제외)이고, JCS는 RFC 8785(JSON Canonicalization Scheme) ✅다. `prev_hash`가 본문에 들어가므로 별도로 이어 붙이지 않는다(이중 포함 없음). 첫 레코드의 `prev_hash`는 사건 ID에서 파생한 고정값이다.
-- **정규화 규칙**(JCS 보완, 바이트 동일성 요구 때문): 부동소수점 금지(시각은 epoch 밀리초 정수, 금액·점수는 정수 또는 문자열), 문자열은 저장 전 Unicode NFC로 정규화, `null`과 키 누락을 구분하지 않도록 `null` 필드 제거. JCS 구현은 PyPI `rfc8785`(0.1.4, 2024-09, Apache 분류자 ✅)을 후보로 두되, 성숙도가 부족하면 위 제한(정수·문자열·불리언·객체·배열만) 아래에서 자체 구현이 JCS와 같은 출력을 내는지 RFC 8785 부록의 예제로 검사한다 ⚠️(부록 예제 범위 미확인).
-- **앵커**: `H` 방식은 m 이벤트마다 `(seq, hash)`를 별도 append-only 파일에 기록한다. `M` 방식은 검증자 프로세스만 아는 키로 레코드별 HMAC-SHA-256을 계산해 별도 열에 저장한다. 시퀀스 번호와 레코드 수도 앵커에 넣어 꼬리 절단 탐지 범위를 넓힌다(§5.5 ⑥). RFC 3161 타임스탬프 연동은 v0.6 이후 검토 ⚠️.
+- **정규화 규칙**(JCS 보완, 바이트 동일성 요구 때문): 부동소수점 금지(시각은 epoch 밀리초 정수, 금액·점수는 정수 또는 문자열), 문자열은 저장 전 Unicode NFC로 정규화, `null`과 키 누락을 구분하지 않도록 `null` 필드 제거. JCS 구현은 PyPI `rfc8785`(0.1.4, 2024-09-27, 저장소 `trailofbits/rfc8785.py` Apache-2.0, 보관 안 됨, 마지막 푸시 2026-11-11 ✅)을 후보로 둔다. 이 패키지의 테스트는 RFC 8785 부록 I가 가리키는 참조 구현(`cyberphone/json-canonicalization`)의 입력·정답 파일을 그대로 가져와 쓴다 ✅. 마지막 릴리스가 2024-09로 오래되었으므로, v0.1 DoD에서 같은 참조 테스트 데이터와 RFC 8785 부록 B(숫자 직렬화 예제)로 다시 검사한다. 위 제한(정수·문자열·불리언·객체·배열만) 아래에서는 부동소수점 직렬화 경로를 쓰지 않으므로 숫자 직렬화 결함의 영향이 작다. RFC 8785 부록 G는 Python을 포함한 호환 구현 목록을 싣고 있다 ✅(부록 예제 범위 미확인).
+- **앵커**: `H` 방식은 m 이벤트마다 `(seq, hash)`를 별도 append-only 파일에 기록한다. `M` 방식은 검증자 프로세스만 아는 키로 레코드별 HMAC-SHA-256을 계산해 별도 열에 저장한다. 시퀀스 번호와 레코드 수도 앵커에 넣어 꼬리 절단 탐지 범위를 넓힌다(§5.5 ⑥). RFC 3161(Time-Stamp Protocol, Proposed Standard, 2001-08, RFC 5816으로 갱신 ✅) 타임스탬프 연동은 외부 서비스 의존이라 재현성과 충돌하므로 v0.6 이후 선택 기능으로 검토한다(설계 결정, §15 3번).
 - **플레이북 런타임**: YAML 작성 형식 → 내부 그래프 → CACAO 2.0 JSON 내보내기. 내부 그래프는 CACAO의 `workflow` 사전 구조(단계 ID → step 객체, `on_completion`/`on_success`/`on_failure` 연결 ✅)를 따른다. 이 프로젝트 고유 속성(중요도 `w`, 단계 레이블, 게이트)은 CACAO `extension_definitions` ✅로 표현한다.
 - **게이트**: soft는 치명 단계가 끝나지 않은 채 전이를 요청하면 미완료 목록을 보여 주고 확인을 받는다(전이는 허용, 이벤트 기록). hard는 치명 단계가 모두 완료되거나 "건너뜀 + 사유 + 승인"이 기록되어야 전이를 허용한다. 건너뜀은 이벤트로 남고 지표에서는 누락으로 센다(§6.2).
 - **증거 저장**: 증거 바이트는 내용 주소 저장소(`sha256/<hex>`)에 두고 custody 이벤트는 사건 이벤트 로그와 같은 체인에 넣는다(사건 단위 체인). 증거 원본은 시뮬레이션에서 합성 바이트뿐이다.
@@ -562,10 +563,10 @@ incident-management/
 | 데이터 모델 | `pydantic`(MIT) ✅으로 이벤트·시나리오·플레이북 모형을 정의하고 JSON Schema를 내보낸다 |
 | 그래프 | `networkx`(BSD-3-Clause) ✅로 플레이북 그래프의 위상 정렬, 순환 검사, 임계 경로를 계산한다 |
 | 해시·MAC | 표준 라이브러리 `hashlib`, `hmac`. 서명이 필요해지면 `cryptography`(Apache-2.0 또는 BSD 선택) ✅ |
-| 정규화 | RFC 8785 JCS. 후보 `rfc8785`(Apache 분류자, PyPI 메타데이터 기준) ✅ / 성숙도 ⚠️ |
+| 정규화 | RFC 8785 JCS. 후보 `rfc8785`(Apache-2.0, 참조 구현 테스트 데이터 사용) ✅. 마지막 릴리스 2024-09라 v0.1에서 참조 테스트로 재검사(§8.2) |
 | 분석 | `duckdb`(MIT) ✅, `polars`(MIT) ✅, `scipy`(BSD-3-Clause) ✅ |
-| 시뮬레이션 | 자체 이산 사건 루프(가상 시계 + 표준 라이브러리 `heapq`). `simpy`(MIT, PyPI 메타데이터 기준 ✅)는 라이선스상 문제없지만 결정론 제어를 위해 기본으로 쓰지 않는다 |
-| 테스트 | `pytest`(MIT) ✅, `hypothesis`(MPL-2.0 ✅, 테스트 전용 의존성. 배포물에 포함하지 않으므로 MIT 배포와 충돌 없음으로 판단 ⚖️) |
+| 시뮬레이션 | 자체 이산 사건 루프(가상 시계 + 표준 라이브러리 `heapq`). `simpy`(MIT, 저장소 `LICENSE.rst` 원문 ✅)는 라이선스상 문제없지만 결정론 제어를 위해 기본으로 쓰지 않는다 |
+| 테스트 | `pytest`(MIT) ✅, `hypothesis`(MPL-2.0 ✅, 테스트 전용 의존성. MPL-2.0 §3.1~3.3의 의무는 Covered Software를 배포할 때 생기고 §3.3은 더 큰 저작물을 자기 조건으로 배포하는 것을 허용한다 ✅. 배포물에 포함하지 않으므로 MIT 배포와 충돌 없음으로 판단 ⚖️) |
 | 패키징 | `uv`(**MIT OR Apache-2.0** 이중 라이선스) ✅ |
 | LLM 연동 | 주요 제공자 SDK가 Python을 1급으로 지원한다(일반 지식) |
 
@@ -607,7 +608,7 @@ incident-management/
 | **소표본 사람 실험** | 8~16명은 검정력이 낮다 | 가설 하나(H1)로 축소, 효과 크기 중심, 탐색적 명시 |
 | **학습·숙련 효과** | 교차 설계에서 두 번째 시나리오가 더 쉽다 | 순서 균형, 기간을 고정효과로 모형화 |
 | **해시 체인의 원리적 한계** | 기록 전 조작(K6), 앵커 이후 꼬리 절단(K9), 정합적 시각 위조(K8), 앵커까지 장악한 공격자(A2)는 탐지 불가 | §5.5 행렬로 명시, 과장 금지 |
-| **표준 해석** | 단계 ↔ CSF 2.0 대응은 해석이다. 800-61r3는 수명주기 모델을 대체했다 | 대응표를 "작성자 해석"으로 표기, 원문 대조 후 확정 |
+| **표준 해석** | 단계 ↔ CSF 2.0 대응은 해석이다. 800-61r3는 수명주기 모델을 대체했다 | 하위 범주 ID·문구는 NIST 원본으로 확인(§5.2). 대응 자체는 🎯 해석으로 표기 |
 | **CACAO 성숙도** | v2.0은 Committee Specification이고 스키마 저장소는 TC Open Repository(비규범 가능성)다 | 내부 모델과 CACAO를 분리, 스키마 + MUST 체크리스트 이중 검증 |
 | **LLM 비용** | 실행 수천 건 × 다중 턴 | 파일럿 기반 예산 상한, 축소 순서 사전 등록(§7.3) |
 | **개인 프로젝트 인력** | 이중 작성·이중 판정·외부 정답에 사람이 필요하다 | 외부 주석자 1명 이상 확보를 v0.2 DoD로. 실패 시 v0.3 결과를 "잠정"으로만 내부 보관하고 공개하지 않음 |
@@ -664,7 +665,7 @@ incident-management/
 
 ## 14. 사실 확인 로그
 
-확인일: 2026-11-29. 방법: 표준 기관 공식 페이지(NIST CSRC 페이지 직접 열람, OASIS·ISO 검색 결과), RFC Editor 원문(`rfc-editor.org/rfc/rfcNNNN.txt`) 직접 열람, GitHub REST API(`license.spdx_id`, `archived`, `pushed_at`, `/license` 원문, `/releases`, 저장소 트리, 스키마 파일), PyPI JSON API, VCDB joined 데이터 직접 집계. 1차 개정에서 검토자 지적을 모두 독립적으로 다시 확인했다.
+확인일: 2026-11-29. 방법: 표준 기관 공식 페이지(NIST CSRC 페이지 직접 열람, OASIS·ISO 검색 결과), RFC Editor 원문(`rfc-editor.org/rfc/rfcNNNN.txt`) 직접 열람, GitHub REST API(`license.spdx_id`, `archived`, `pushed_at`, `/license` 원문, `/releases`, 저장소 트리, 스키마 파일), PyPI JSON API, VCDB joined 데이터 직접 집계. 1차 개정에서 검토자 지적을 모두 독립적으로 다시 확인했다. **보강(2026-11-29)**에서 남은 ⚠️ 항목을 1차 출처로 다시 확인했다: NIST CPRT CSF 2.0 Core 내보내기(xlsx) 직접 파싱, OASIS 문서 저장소 디렉터리와 CS01 매니페스트 직접 열람, RFC Editor 원문과 메타데이터(JSON), GitLab API와 저장소 LICENSE 원문, 제공자 공식 가격·약관 페이지, arXiv HTML 본문, Elastic 글 본문, MPL-2.0 원문.
 
 | 항목 | 결과 | 상태 |
 |---|---|---|
@@ -673,16 +674,16 @@ incident-management/
 | NIST SP 800-61r2 | 2012-08 발행, 2025-04-03 철회, Rev. 3으로 대체(CSRC 페이지) | ✅ |
 | CSF 2.0 Respond/Recover 범주 | RS.MA, RS.AN, RS.CO, RS.MI / RC.RP, RC.CO | ✅(범주) |
 | CSF 2.0 ID.IM | Identify의 Improvement 범주, CSF 1.1 RS.IM·RC.IM 이관(NIST FAQ) | ✅ |
-| CSF 2.0 하위 범주 ID와 문구 | 원문(CSWP 29) 대조 안 함 | ⚠️ |
+| CSF 2.0 하위 범주 ID와 문구 | NIST CPRT CSF 2.0 Core 내보내기로 확인. 유효: ID.IM-01~04, RS.MA-01~05, RS.AN-03·06·07·08, RS.CO-02·03, RS.MI-01·02, RC.RP-01~06, RC.CO-03·04. 철회: RS.AN-01·02·04·05, RS.CO-01·04·05, RS.MI-03, RC.CO-01·02 | ✅ |
 | CACAO Security Playbooks v2.0 | Committee Specification 01(2023-11-27), OASIS 공지 2023-12-13 | ✅ |
-| CACAO v2.0의 OASIS Standard 승격 | 근거 찾지 못함 | ⚠️ |
+| CACAO v2.0의 OASIS Standard 승격 | `docs.oasis-open.org/cacao/security-playbooks/v2.0/`에 csd01~05, cs01만 있고 os 없음 → 승격 안 됨(2026-11-29 기준) | ✅ |
 | `oasis-open/cacao-json-schemas` | Apache-2.0, TC Open Repository, draft-07, workflow step 8종, playbook 필수 필드 9개, 마지막 푸시 2024-08-08 | ✅ |
 | CACAO command 유형 | 열린 어휘 `command-type-ov`, 12개 값(초판의 "13종"은 오류, 디렉터리 파일 수를 센 것) | ✅ |
 | CACAO step 연결 필드, `extension_definitions` | `on_completion`, `on_success`, `on_failure` (workflow-step.json), `extension_definitions` (playbook.json) | ✅ |
-| CACAO JSON 스키마의 규범성 | TC Open Repository로 거버넌스 분리. 규범 여부 명시 확인 못 함 | ⚠️ |
+| CACAO JSON 스키마의 규범성 | CS01 명세: 규범 기계 판독 내용은 별도 평문 파일로 배포. CS01 매니페스트에 JSON 스키마 파일 없음 → 스키마는 CS01 규범 산출물이 아님 | ✅ |
 | `cyentific-rni/cacao-roaster` | Apache-2.0 + OASIS 비주장 약정(API는 NOASSERTION) | ✅ |
 | STIX 2.1 | OASIS Standard 2021-06-10 | ✅ |
-| STIX 2.1 Errata 01 | CSD01(2025-04, 문서 표기 04-02 / 공지 04-01), 공개 검토 2025-05-07 종료. 승인 근거 없음(초판의 ✅는 오류) | ✅(CSD 단계) ⚠️(승인 여부) |
+| STIX 2.1 Errata 01 | CSD01(2025-04, 문서 표기 04-02 / 공지 04-01), 공개 검토 2025-05-07 종료. `v2.1/errata01/`에 csd01만 있고 최신 문서 표지가 "Draft 01 of Errata 01" → 승인 안 됨(2026-11-29 기준). 초판의 ✅는 오류 | ✅ |
 | `cti-python-stix2` | BSD-3-Clause, v3.0.2(2026-02-12) | ✅ |
 | `cti-stix2-json-schemas` | BSD-3-Clause, 비규범 | ✅ |
 | VERIS 스키마 | CC BY-SA 4.0, v1.4.0(2025-11-26), timeline 구조 | ✅ |
@@ -690,7 +691,7 @@ incident-management/
 | MITRE ATT&CK 라이선스 | 비독점·무료, 저작권 표시와 라이선스 사본 필수, 연도 표기 변동 | ✅ |
 | ISO/IEC 27035-1:2023, 27035-2:2023 | 2판, 2023-02 | ✅ |
 | ISO/IEC 27037:2012 | 2018 재확인 | ✅ |
-| ISO/IEC 27037의 2018 이후 재검토 | 확인 안 함 | ⚠️ |
+| ISO/IEC 27037의 2018 이후 재검토 | iso.org 페이지는 자동 접근에 403. 검색 결과상 ISO 목록 표기는 "2018 검토·확인"이고 2018 이후 새 판이나 DIS는 찾지 못함. BSI는 BS EN 판을 "current, under review"로 표시 | ⚠️ 재검토 결과 미확인. 다음 확인: v0.4(증거 연계) 착수 시 브라우저로 iso.org 직접 열람. 이 프로젝트는 용어만 참고하므로 영향 작음 |
 | RFC 3227 | BCP 55, Best Current Practice, 2002-02. §2.1 Order of Volatility, §4.1 Chain of Custody | ✅ |
 | RFC 5737 | Informational, 2010-01. 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 | ✅ |
 | RFC 3849 | Informational, 2004-07. 2001:DB8::/32 | ✅ |
@@ -698,8 +699,8 @@ incident-management/
 | RFC 6761 | Standards Track, 2013-02(특수 용도 도메인 이름) | ✅ |
 | RFC 8785 (JCS) | Informational, 2020-06 | ✅ |
 | PyPI `rfc8785` | 0.1.4(2024-09-27), 분류자 Apache Software License | ✅ |
-| JCS 구현 성숙도, RFC 8785 부록 예제 범위 | 확인 안 함 | ⚠️ |
-| RFC 3161 타임스탬프 적용 방식 | 확인 안 함 | ⚠️ |
+| JCS 구현과 RFC 8785 부록 | 부록 A(ECMAScript 예제), B(숫자 직렬화 예제), G(호환 구현 목록: JS·Java·Go·.NET·Python), I(참조 구현과 테스트 데이터 위치). `trailofbits/rfc8785.py`: Apache-2.0, 보관 안 됨, 마지막 푸시 2026-11-11, 마지막 릴리스 v0.1.4(2024-09-27), 테스트가 참조 구현의 입력·정답을 그대로 사용 | ✅ |
+| RFC 3161 | Time-Stamp Protocol, Proposed Standard(원문 표기 Standards Track), 2001-08, RFC 5816으로 갱신. 적용 여부는 사실이 아니라 설계 결정(v0.6 이후, §15 3번) | ✅ |
 | NIST SP 800-86 | 2006-08 발행, CSRC 페이지에 철회 표기 없음(검토자의 "2006-09"는 CSRC 표기와 다름) | ✅ |
 | CISA Incident & Vulnerability Response Playbooks | 2021-11 발행(2021-11-16 공표), 2023·2024 재게시 | ✅ |
 | SIABench (arXiv 2603.06422) | 2026-03, 조사 시나리오 25(질문 229), 경보 분류 135, LLM 11종 | ✅(초록 수준) |
@@ -721,8 +722,8 @@ incident-management/
 | cryptography | Apache-2.0 또는 BSD 선택 | ✅ |
 | hypothesis | MPL-2.0 | ✅ |
 | uv | MIT OR Apache-2.0(`LICENSE-MIT`, `LICENSE-APACHE`). 초판의 "Apache-2.0"은 불완전 | ✅ |
-| simpy | MIT(PyPI 메타데이터 4.1.2, 저장소 LICENSE 원문은 미열람) | ✅(메타데이터) |
-| MPL-2.0 테스트 의존성과 MIT 배포의 관계 | 일반적 해석상 문제없음 | ⚖️ |
+| simpy | MIT. 저장소 `gitlab.com/team-simpy/simpy`의 `LICENSE.rst` 원문 확인 | ✅ |
+| MPL-2.0 테스트 의존성과 MIT 배포의 관계 | 원문 확인: §3.1~3.3 의무는 배포 시 적용, §3.3은 Larger Work를 자기 조건으로 배포 허용. 테스트 전용으로 배포물에 넣지 않으면 충돌 없다고 해석 | ✅(원문) ⚖️(적용 해석) |
 | VERIS 열거 어휘의 저작물성·Adapted Material 해당 여부 | 법적 해석 필요 | ⚖️ |
 | 한국 생명윤리법상 인간대상연구 해당·면제, 공용 IRB 경로 | 확인 안 함 | ⚠️ |
 | LLM 제공자의 출력 공개 조건 | 확인 안 함 | ⚠️ |
@@ -730,7 +731,7 @@ incident-management/
 
 ## 15. 열린 질문
 
-1. 엔진 단계를 800-61r2식 6단계로 유지할 것인가, 800-61r3/CSF 2.0 범주를 1급 개념으로 올리고 6단계를 보기(view)로 둘 것인가? v0.1에서 원문 대조 후 결정한다.
+1. 엔진 단계를 800-61r2식 6단계로 유지할 것인가, 800-61r3/CSF 2.0 하위 범주를 1급 개념으로 올리고 6단계를 보기(view)로 둘 것인가? 하위 범주 문구는 확인했으므로(§5.2) v0.1에서 설계 판단으로 결정한다.
 2. 조건별 매처 정확도가 낮게 나오면(🎯 precision 또는 recall < 0.9) B0·B1의 누락 판정을 어떻게 할 것인가? 후보: 해당 조건 비교를 T3b 사람 판정으로만 제한.
 3. 외부 앵커를 어디에 둘 것인가(별도 append-only 파일, 공개 타임스탬프 서비스, git 커밋)? 외부 서비스 사용은 재현성과 충돌한다.
 4. ~~VCDB 파생 통계를 쓸 것인가~~ → **결정: v0.x에서 쓰지 않는다**(§4.4, 결측 비율 근거).
