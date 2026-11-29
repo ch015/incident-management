@@ -1,0 +1,13 @@
+# Small synthetic playbook used by the tests.
+format: incman-playbook/v0
+id: pb-test-small
+name: Small test playbook
+version: "1"
+steps:
+  - {id: triage-a, name: Triage A, phase: triage, weight: 9}
+  - {id: contain-a, name: Contain A, phase: containment, weight: 9, after: [triage-a]}
+  - {id: contain-b, name: Contain B, phase: containment, weight: 3, after: [triage-a]}
+  - {id: contain-c, name: Contain C (only with backup), phase: containment, weight: 9, when: {fact: backup, equals: true}}
+  - {id: eradicate-a, name: Eradicate A, phase: eradication, weight: 9, after: [contain-a]}
+  - {id: recover-a, name: Recover A, phase: recovery, weight: 1}
+  - {id: review, name: Review, phase: post_incident, weight: 9}

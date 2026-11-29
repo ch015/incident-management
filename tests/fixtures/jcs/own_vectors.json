@@ -1,0 +1,35 @@
+{
+  "note": "Hand-written vectors for this project (MIT). Expected values were derived from RFC 8785 rules, not copied from any test suite.",
+  "vectors": [
+    {
+      "name": "member order is recursive",
+      "input": "{\"b\":1,\"a\":2,\"c\":{\"z\":true,\"y\":false}}",
+      "expected": "{\"a\":2,\"b\":1,\"c\":{\"y\":false,\"z\":true}}"
+    },
+    {
+      "name": "keys sort by UTF-16 code units, not code points",
+      "input": "{\"\\uff21\":3,\"\\ud83d\\ude00\":2,\"\\u20ac\":1}",
+      "expected": "{\"\u20ac\":1,\"\ud83d\ude00\":2,\"\uff21\":3}"
+    },
+    {
+      "name": "string escaping",
+      "input": "{\"s\":\"\\u0007\\n\\t\\\"\\\\\\/\"}",
+      "expected": "{\"s\":\"\\u0007\\n\\t\\\"\\\\/\"}"
+    },
+    {
+      "name": "integers in the safe range",
+      "input": "[0, -1, 9007199254740991]",
+      "expected": "[0,-1,9007199254740991]"
+    },
+    {
+      "name": "non-ASCII stays literal UTF-8",
+      "input": "{\"k\":\"\\u00e9\"}",
+      "expected": "{\"k\":\"\u00e9\"}"
+    },
+    {
+      "name": "whitespace is removed",
+      "input": "{ \"a\" : [ 1 , { \"b\" : \"c\" } ] }",
+      "expected": "{\"a\":[1,{\"b\":\"c\"}]}"
+    }
+  ]
+}
