@@ -75,9 +75,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
         checks += ["evidence bytes"] if args.evidence_dir else []
         print(f"case {report.case_id}: {report.records} records, checked {', '.join(checks)}")
         if report.anchors_given:
+            # Review V-m14: only call the tail uncovered when no anchor in it disagreed.
+            tail = "no anchor covers them" if report.anchors_matched == report.anchors_checked else "later anchors disagree"
             print(
                 f"anchors: {report.anchors_checked} anchors given, {report.anchors_matched} matched; "
-                f"{report.records_after_last_anchor} records after the last matching anchor (not covered by H)"
+                f"{report.records_after_last_anchor} records after the last matching anchor ({tail})"
             )
         print(replay_note)
         if report.ok:
