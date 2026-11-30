@@ -119,7 +119,7 @@ def run_demo(
     clock = VirtualClock(START_MS)
     scenario = component_rng(seed, "scenario")
     signer = HmacSigner(key)
-    sink = HeadAnchorSink(out / "anchors.jsonl", interval=anchor_interval)
+    sink = HeadAnchorSink(out / "anchors.jsonl", interval=anchor_interval, clock=clock.now)
 
     with EventStore(out / "case.sqlite", mac=signer, observers=[sink]) as store:
         clock.advance(scenario.randint(5, 20) * MINUTE)

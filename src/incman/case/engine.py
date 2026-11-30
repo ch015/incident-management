@@ -131,6 +131,53 @@ class CaseEngine:
             raise CaseError("fact values must be str, int or bool")
         return self._emit("fact_set", actor, {"name": name, "value": value})
 
+    # -- free-text actions and manual timeline (v0.2, DESIGN.md §6.2, §6.3) -----
+    def record_action(self, text: str, *, actor: str) -> Event:
+        """A free-text action report, used by the narrative and checklist conditions.
+
+        These conditions show no step IDs, so which required step an action
+        satisfies is decided later by the scorer's matchers (DESIGN.md §6.2).
+        """
+        if not text.strip():
+            raise CaseError("an action needs text")
+        return self._emit("action_recorded", actor, {"text": text})
+
+    def add_manual_timeline_entry(self, text: str, *, actor: str, event_time: int, ref: str | None = None) -> Event:
+        """An entry the responder writes into a hand-kept timeline (manual conditions).
+
+        ``event_time`` is the time the responder claims; it may be wrong. ``ref``
+        is an optional structured pointer the simulated responder uses; people
+        and LLM responders write text only and are matched by keywords.
+        """
+        if not text.strip():
+            raise CaseError("a timeline entry needs text")
+        return self._emit("manual_timeline_entry", actor, {"text": text, "ref": ref}, event_time=event_time)
+
+    # -- evidence and custody (v0.2, DESIGN.md §5.5, §6.4) ---------------------
+    def register_evidence(
+        self, evidence_id: str, *, sha256: str, size: int, actor: str, description: str = "", event_time: int | None = None
+    ) -> Event:
+        if evidence_id in self.state.evidence:
+            raise CaseError(f"evidence {evidence_id!r} is already registered")
+        if len(sha256) != 64 or not all(c in "0123456789abcdef" for c in sha256):
+            raise CaseError("sha256 must be 64 lowercase hex characters")
+        return self._emit(
+            "evidence_registered",
+            actor,
+            {"evidence_id": evidence_id, "sha256": sha256, "size": size, "custodian": actor, "description": description},
+            event_time=event_time,
+        )
+
+    def transfer_evidence(self, evidence_id: str, *, to: str, actor: str, reason: str) -> Event:
+        item = self.state.evidence.get(evidence_id)
+        if item is None:
+            raise CaseError(f"evidence {evidence_id!r} is not registered")
+        if not to.strip() or same_person(to, item["custodian"]):
+            raise CaseError("a transfer needs a new custodian")
+        return self._emit(
+            "evidence_transferred", actor, {"evidence_id": evidence_id, "from": item["custodian"], "to": to, "reason": reason}
+        )
+
     # -- playbook steps ---------------------------------------------------------
     def complete_step(self, step_id: str, *, actor: str, note: str | None = None) -> Event:
         self._require_open_step(step_id)

@@ -28,6 +28,9 @@ SUMMARY_TYPES = frozenset(
         "gate_blocked",
         "phase_changed",
         "case_closed",
+        "action_recorded",
+        "evidence_registered",
+        "evidence_transferred",
     }
 )
 
@@ -72,6 +75,14 @@ def describe(event: Event) -> str:
             if p.get("open_critical"):
                 extra = f" (open critical: {', '.join(p['open_critical'])}{'; confirmed' if p.get('confirmed') else ''})"
             return f"phase {p['from']} -> {p['to']}{extra}"
+        case "action_recorded":
+            return f"action: {p['text']}"
+        case "manual_timeline_entry":
+            return f"manual timeline: {p['text']}"
+        case "evidence_registered":
+            return f"evidence {p['evidence_id']} registered by {p['custodian']} sha256 {p['sha256'][:16]}..."
+        case "evidence_transferred":
+            return f"evidence {p['evidence_id']} custody {p['from']} -> {p['to']}"
         case "case_closed":
             return f"case closed{': ' + p['summary'] if p.get('summary') else ''}"
         case _:

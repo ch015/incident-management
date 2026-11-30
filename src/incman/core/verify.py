@@ -10,7 +10,13 @@ Checks, in order, for every stored record:
 * with an HMAC key: the record's MAC                   -> ``mac_missing`` / ``mac_mismatch``;
 * with H anchors: each anchor's (seq, hash, count)      -> ``anchor_mismatch`` /
   ``anchor_beyond_log`` (the log ends before an anchored record: truncation);
-  an anchor file with no line for this case is ``anchor_none``, never OK.
+  an anchor file with no line for this case is ``anchor_none``, never OK;
+* with H anchors that carry ``anchored_at`` (v0.2): records up to the anchored
+  seq must have ``record_time <= anchored_at`` and later records
+  ``record_time >= anchored_at``                        -> ``anchor_time_bound``;
+* with an evidence store (v0.2): each ``evidence_registered`` hash must name a
+  stored item whose bytes hash to it -> ``evidence_missing`` /
+  ``evidence_mismatch``.
 
 Localisation: ``first_bad_seq`` comes from record-level findings only. When
 only H anchors disagree, the change lies after the last matching anchor and
@@ -29,12 +35,15 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .anchor import AnchorRecord, HmacSigner
 from .canon import CanonicalizationError, canonical_bytes
 from .event import BODY_FIELDS, body_errors, genesis_hash, hash_body
 from .store import RawRecord
+
+if TYPE_CHECKING:
+    from ..evidence.store import EvidenceStore
 
 
 @dataclass(frozen=True)
@@ -74,7 +83,7 @@ class VerifyReport:
         return data
 
 
-ANCHOR_CODES = frozenset({"anchor_mismatch", "anchor_beyond_log", "anchor_malformed", "anchor_none"})
+ANCHOR_CODES = frozenset({"anchor_mismatch", "anchor_beyond_log", "anchor_malformed", "anchor_none", "anchor_time_bound"})
 
 
 def verify_records(
@@ -83,9 +92,12 @@ def verify_records(
     *,
     anchors: Sequence[AnchorRecord] | None = None,
     signer: HmacSigner | None = None,
+    evidence: "EvidenceStore | None" = None,
 ) -> VerifyReport:
     findings: list[Finding] = []
     stored_hashes: dict[int, str] = {}
+    record_times: dict[int, int] = {}
+    registered: list[tuple[int, str, str]] = []  # (seq, evidence_id, sha256)
     expected_prev = genesis_hash(case_id)
     last_record_time: int | None = None
 
@@ -122,6 +134,11 @@ def verify_records(
             if last_record_time is not None and body["record_time"] < last_record_time:
                 findings.append(Finding("time_regression", rec.seq, "record_time decreased"))
             last_record_time = body["record_time"]
+            record_times[rec.seq] = body["record_time"]
+            if body["type"] == "evidence_registered":
+                p = body["payload"]
+                if isinstance(p.get("sha256"), str) and isinstance(p.get("evidence_id"), str):
+                    registered.append((rec.seq, p["evidence_id"], p["sha256"]))
         if signer is not None:
             if rec.mac is None:
                 findings.append(Finding("mac_missing", rec.seq, "record has no MAC"))
@@ -149,6 +166,26 @@ def verify_records(
             findings.append(Finding("anchor_mismatch", anchor.seq, f"anchor line {anchor.line}: hash differs"))
         else:
             matched.append(anchor.seq)
+    for anchor in mine:
+        if anchor.anchored_at is None or anchor.seq not in stored_hashes:
+            continue
+        early = [q for q, t in record_times.items() if q <= anchor.seq and t > anchor.anchored_at]
+        late = [q for q, t in record_times.items() if q > anchor.seq and t < anchor.anchored_at]
+        for q in early[:1] + late[:1]:
+            findings.append(
+                Finding("anchor_time_bound", q, f"record_time of seq {q} is outside the bound set by anchor line {anchor.line}")
+            )
+    if evidence is not None:
+        from ..evidence.store import EvidenceError, sha256_bytes
+
+        for seq_, eid, digest in registered:
+            try:
+                data = evidence.get(digest)
+            except EvidenceError:
+                findings.append(Finding("evidence_missing", seq_, f"evidence {eid}: no stored bytes for {digest[:16]}..."))
+                continue
+            if sha256_bytes(data) != digest:
+                findings.append(Finding("evidence_mismatch", seq_, f"evidence {eid}: stored bytes do not hash to the logged sha256"))
     if anchors is not None and not mine:
         findings.append(Finding("anchor_none", None, f"anchor file has no anchor for case {case_id!r}"))
     suspect_range = None

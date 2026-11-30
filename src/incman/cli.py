@@ -59,12 +59,20 @@ def cmd_verify(args: argparse.Namespace) -> int:
     anchors = read_anchors(args.anchors, args.case) if args.anchors else None
     if not records and not anchors:
         raise CliError(f"case {args.case!r} not found in {args.db}")
-    report = verify_records(args.case, records, anchors=anchors, signer=_signer(args))
+    evidence = None
+    if args.evidence_dir:
+        from .evidence.store import EvidenceStore
+
+        if not Path(args.evidence_dir).is_dir():
+            raise CliError(f"evidence directory {args.evidence_dir} not found")
+        evidence = EvidenceStore(args.evidence_dir)
+    report = verify_records(args.case, records, anchors=anchors, signer=_signer(args), evidence=evidence)
     replay_note = _replay_check(args, records, report)
     if args.json:
         print(json.dumps({**report.to_dict(), "replay": replay_note}, indent=2, sort_keys=True))
     else:
         checks = ["hash chain"] + (["H anchors"] if report.anchors_given else []) + (["HMAC"] if report.macs_checked else [])
+        checks += ["evidence bytes"] if args.evidence_dir else []
         print(f"case {report.case_id}: {report.records} records, checked {', '.join(checks)}")
         if report.anchors_given:
             print(
@@ -147,13 +155,43 @@ def cmd_playbook(args: argparse.Namespace) -> int:
 
 
 def cmd_tamper(args: argparse.Namespace) -> int:
-    tamper_copy(Path(args.db), Path(args.out), case_id=args.case, seq=args.seq, mode=args.mode, recompute=args.recompute)
-    print(f"wrote tampered copy {args.out} ({args.mode} at seq {args.seq}, {'A1 recompute' if args.recompute else 'A0 no recompute'})")
+    a2 = args.attacker == "A2"
+    recompute = args.recompute or args.attacker in ("A1", "A2")
+    signer = _signer(args) if args.mode == "timeshift" else None
+    tamper_copy(
+        Path(args.db),
+        Path(args.out),
+        case_id=args.case,
+        seq=args.seq,
+        mode=args.mode,
+        recompute=recompute,
+        anchors_in=Path(args.anchors_in) if args.anchors_in else None,
+        anchors_out=Path(args.anchors_out) if args.anchors_out else None,
+        rewrite_anchors=a2,
+        evidence_dir=Path(args.evidence_dir) if args.evidence_dir else None,
+        signer=signer,
+        shift_ms=args.shift_ms,
+    )
+    who = "A2 recompute + anchors" if a2 else ("A1 recompute" if recompute else "A0 no recompute")
+    print(f"wrote tampered copy {args.out} ({args.mode} at seq {args.seq}, {who})")
     return 0
 
 
+def cmd_custody_matrix(args: argparse.Namespace) -> int:
+    from .sim.custody import run_matrix
+
+    result = run_matrix(Path(args.matrix), Path(args.out), seed=args.seed)
+    loc = result["localization"]
+    print(f"custody matrix: {result['cells_run']} sub-cells, agreement {result['matrix_agreement']}, false alarm rate {result['false_alarm_rate']}")
+    print(f"localization: {loc['exact']} exact, {loc['range_contains']} by anchor range, of {loc['detected_with_record_truth']} detected cells with a record truth")
+    for d in result["disagreements"]:
+        print(f"  DISAGREE {d['k']} {d['column']} {d['case']}: expected {d['expected']}, detected={d['detected']} {d['codes']}")
+    print(f"wrote {args.out}/custody-matrix.json and custody-matrix.md in {result['elapsed_s']} s")
+    return 0 if result["matrix_agreement"] == 1.0 and result["false_alarm_rate"] == 0 else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="incman", description="Research incident-management engine (v0.1).")
+    parser = argparse.ArgumentParser(prog="incman", description="Research incident-management engine (v0.2).")
     parser.add_argument("--version", action="version", version=f"incman {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -174,6 +212,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--anchors", help="H anchor file (JSON Lines)")
     p.add_argument("--mac-key-file", help=key_help)
     p.add_argument("--playbook", help="playbook YAML the case was opened with; enables the strict replay check")
+    p.add_argument("--evidence-dir", help="content-addressed evidence directory; checks registered bytes against logged hashes")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_verify)
 
@@ -196,20 +235,34 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser(
         "tamper",
-        help="write a tampered copy of a store (verifier check, K1/K2/K7/K9 x A0/A1)",
+        help="write a tampered copy of a store (verifier check, K1-K5, K7-K9 x A0-A2)",
         description=(
-            "Write a tampered copy for checking the verifier. K1 = --mode edit, K2 = --mode delete, "
-            "K9 = --mode truncate, K7 (full rewrite) = --mode edit --seq 0 --recompute. "
-            "Without --recompute the attacker is A0, with it A1. Anchors and keys are never touched."
+            "Write a tampered copy for checking the verifier (DESIGN.md §5.5). K1 = edit, K2 = delete, K3 = reorder, "
+            "K4 = insert, K5 = evidence (needs --evidence-dir), K7 = edit --seq 0 --attacker A1, K8 = timeshift "
+            "(writer forgery: needs --shift-ms, re-signs with --mac-key-file, rewrites anchor hashes), K9 = truncate. "
+            "A0 = no recomputation, A1 = chain recomputed, A2 = A1 + anchor file rewritten (--anchors-in/--anchors-out). "
+            "Inputs are never modified, except that K5 changes files in --evidence-dir (use a copy)."
         ),
     )
     p.add_argument("db")
     p.add_argument("--out", required=True, help="new file to write; must not exist")
     p.add_argument("--case", required=True)
     p.add_argument("--seq", type=int, required=True)
-    p.add_argument("--mode", choices=("edit", "delete", "truncate"), required=True)
-    p.add_argument("--recompute", action="store_true", help="recompute the chain after the change (attacker A1)")
+    p.add_argument("--mode", choices=("edit", "delete", "reorder", "insert", "evidence", "timeshift", "truncate"), required=True)
+    p.add_argument("--attacker", choices=("A0", "A1", "A2"), default="A0")
+    p.add_argument("--recompute", action="store_true", help="same as --attacker A1 (kept from v0.1)")
+    p.add_argument("--anchors-in", help="anchor file to copy (A2, timeshift)")
+    p.add_argument("--anchors-out", help="new anchor file to write (A2, timeshift)")
+    p.add_argument("--evidence-dir", help="evidence directory (mode evidence changes files in it)")
+    p.add_argument("--shift-ms", type=int, default=0, help="time shift for mode timeshift")
+    p.add_argument("--mac-key-file", help=key_help + "; used by timeshift to re-sign as the writer")
     p.set_defaults(func=cmd_tamper)
+
+    p = sub.add_parser("custody-matrix", help="RQ3: run every cell of the expected detection matrix on synthetic logs")
+    p.add_argument("--matrix", default="specs/custody/matrix.yaml")
+    p.add_argument("--out", default="results/custody")
+    p.add_argument("--seed", type=int, default=11)
+    p.set_defaults(func=cmd_custody_matrix)
     return parser
 
 

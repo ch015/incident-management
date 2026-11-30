@@ -1,0 +1,17 @@
+# Expected detection matrix, DESIGN.md §5.5. This file is the RQ3 ground truth.
+# Values: detect = detected, miss = not detected, n/a = cell does not exist,
+# cond-anchor  = footnote ①/⑥: detected only when the change is before the last anchor,
+# cond-bound   = footnote ④: detected only when forged times leave the bounds the
+#                anchor service's own clock (anchored_at) sets.
+format: incman-custody-matrix/v0
+columns: [A0-N, A0-H, A1-N, A1-H, A1-M, A2-H, A2-M]
+rows:
+  K1: [detect, detect, miss, cond-anchor, detect, miss, detect]
+  K2: [detect, detect, miss, cond-anchor, detect, miss, detect]
+  K3: [detect, detect, miss, cond-anchor, detect, miss, detect]
+  K4: [detect, detect, miss, cond-anchor, detect, miss, detect]
+  K5: [detect, detect, miss, cond-anchor, detect, miss, detect]
+  K6: [miss, miss, miss, miss, miss, miss, miss]
+  K7: [n/a, n/a, miss, cond-anchor, detect, miss, detect]
+  K8: [miss, cond-bound, miss, cond-bound, miss, miss, miss]
+  K9: [miss, cond-anchor, miss, cond-anchor, miss, miss, miss]

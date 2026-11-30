@@ -1,8 +1,11 @@
 """Anchors (DESIGN.md §5.5, §8.2).
 
 H: every ``interval`` events, and at explicit checkpoints, append
-   ``{case_id, seq, count, hash, record_time}`` to a separate append-only
-   JSON Lines file. ``count`` is the number of records up to ``seq``.
+   ``{case_id, seq, count, hash, record_time, anchored_at}`` to a separate
+   append-only JSON Lines file. ``count`` is the number of records up to
+   ``seq``. ``anchored_at`` (v0.2) is the anchor service's own clock when the
+   line was written; it bounds the record times (DESIGN.md §5.5 ④). It is left
+   out when the sink has no clock, and old lines without it still parse.
 M: a per-record HMAC-SHA-256 over JCS({case_id, seq, hash}), stored in the
    record's ``mac`` column. The key should be held by the verifier only; in
    v0.1 the signer runs in the writer's process (see README limitations).
@@ -16,6 +19,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -33,11 +37,12 @@ class AnchorError(ValueError):
 class HeadAnchorSink:
     """Method H: writes head hashes to an external append-only file."""
 
-    def __init__(self, path: str | Path, interval: int = 8) -> None:
+    def __init__(self, path: str | Path, interval: int = 8, clock: Callable[[], int] | None = None) -> None:
         if interval < 1:
             raise AnchorError("interval must be >= 1")
         self.path = Path(path)
         self.interval = interval
+        self.clock = clock
         self._last: dict[str, int] = {}
 
     def on_append(self, event: Event) -> None:
@@ -54,6 +59,8 @@ class HeadAnchorSink:
             "hash": event.hash,
             "record_time": event.record_time,
         }
+        if self.clock is not None:
+            record["anchored_at"] = self.clock()
         with self.path.open("ab") as fh:
             fh.write(canonical_bytes(record) + b"\n")
             fh.flush()
@@ -69,6 +76,7 @@ class AnchorRecord:
     hash: str
     record_time: int
     line: int
+    anchored_at: int | None = None
 
 
 def read_anchors(path: str | Path, case_id: str | None = None) -> list[AnchorRecord]:
@@ -79,7 +87,7 @@ def read_anchors(path: str | Path, case_id: str | None = None) -> list[AnchorRec
         try:
             data: dict[str, Any] = json.loads(line)
             rec = AnchorRecord(
-                data["case_id"], data["seq"], data["count"], data["hash"], data["record_time"], lineno
+                data["case_id"], data["seq"], data["count"], data["hash"], data["record_time"], lineno, data.get("anchored_at")
             )
         except (ValueError, KeyError, TypeError) as exc:
             raise AnchorError(f"{path}:{lineno}: malformed anchor line") from exc

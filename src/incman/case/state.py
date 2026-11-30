@@ -16,7 +16,9 @@ what the log says happened) and recorded. Codes:
 ``skip_without_approval``, ``invalid_transition``, ``gate_bypass_hard``,
 ``gate_bypass_soft`` (forward move past open critical steps without a
 recorded confirmation, I-m9), ``open_critical_mismatch`` (the payload's list
-of open critical steps differs from the recomputed one).
+of open critical steps differs from the recomputed one), and for evidence
+(v0.2) ``evidence_duplicate``, ``unknown_evidence``, ``custody_mismatch``
+(a transfer whose ``from`` is not the current custodian).
 
 ``ReplayError`` is raised only for a wrong or missing playbook, which is a
 caller error rather than a property of the log.
@@ -51,6 +53,7 @@ class CaseState:
     gate_blocks: int = 0
     violations: list[tuple[int, str]] = field(default_factory=list)
     ever_applicable: set[str] = field(default_factory=set)
+    evidence: dict[str, dict[str, Any]] = field(default_factory=dict)  # id -> sha256, custodian, seq
     last_seq: int = -1
 
     @property
@@ -101,6 +104,10 @@ KNOWN_TYPES = frozenset(
         "gate_blocked",
         "phase_changed",
         "case_closed",
+        "action_recorded",
+        "manual_timeline_entry",
+        "evidence_registered",
+        "evidence_transferred",
     }
 )
 
@@ -220,6 +227,23 @@ def _apply(state: CaseState, event: Event, playbook: Playbook | None) -> None:
         else:
             _check_forward(state, playbook, source, p, event.seq)
         state.phase = target
+    elif t in ("action_recorded", "manual_timeline_entry"):
+        if not isinstance(p["text"], str) or not p["text"].strip():
+            raise ValueError("text")
+    elif t == "evidence_registered":
+        eid, digest = p["evidence_id"], p["sha256"]
+        if not isinstance(eid, str) or not isinstance(digest, str) or len(digest) != 64:
+            raise ValueError("evidence payload")
+        if eid in state.evidence:
+            raise _Violation("evidence_duplicate")
+        state.evidence[eid] = {"sha256": digest, "custodian": p["custodian"], "seq": event.seq}
+    elif t == "evidence_transferred":
+        item = state.evidence.get(p["evidence_id"])
+        if item is None:
+            raise _Violation("unknown_evidence")
+        if not same_person(p["from"], item["custodian"]):
+            raise _Violation("custody_mismatch")
+        item["custodian"] = str(p["to"])
     elif t == "case_closed":
         if state.phase != Phase.POST_INCIDENT:
             raise _Violation("invalid_transition")
