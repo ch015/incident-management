@@ -1,0 +1,12 @@
+# RQ4 / H5 (DESIGN.md §2.1, §7.2): E0 manual tracking vs E1 audit + revalidation
+# request vs E2 E1 + auto-suspend, over approver delay x manual check period.
+format: incman-experiment/v0
+kind: exceptions
+name: rq4-exceptions
+seed: rq4-v0.2
+reps: 50
+sesoi_reduction: 0.5
+params: {p_renew: 0.5, approve_delay_days: 1.0}
+sweep:
+  approver_days: [1.0, 3.0, 7.0, 14.0]
+  check_days: [7.0, 30.0, 90.0]
