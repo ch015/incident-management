@@ -23,10 +23,10 @@ Runs: 900 of 900 planned (full); variants: 30 from 10 families; k = 5.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.24 | [-0.317, -0.167] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8457) | 2 | -0.168 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.29 | [0.246, 0.333] | 0.000977 | 0.00293 |
-| H3_aux_C3_vs_C1: C3-soft vs C1-soft (greater) | 10 | 0.318 | [0.281, 0.355] | 0.000977 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.29 | [0.245, 0.333] | 0.000977 | 0.00293 |
+| H3_aux_C3_vs_C1: C3-soft vs C1-soft (greater) | 10 | 0.318 | [0.28, 0.356] | 0.000977 | NA |
 | H1_aux_C3_vs_C2: C3-soft vs C2 (less) | 10 | -0.24 | [-0.317, -0.167] | 0.000977 | NA |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.49 | [0.0061, 1.62] | 0.5 | NA |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.49 | [0, 1.63] | 0.5 | NA |
 
 Notes: H2 uses the linear families only (S1, S8), so its exact test has 2^2 = 4 sign assignments and its smallest
 possible p is 0.25. H1 and H2 are labelled `T2_analogue` because their hypotheses are about T3a/T3b responders.

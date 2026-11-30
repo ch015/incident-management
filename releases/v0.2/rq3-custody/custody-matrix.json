@@ -1346,6 +1346,20 @@
     },
     {
       "agree": true,
+      "case": "back",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
       "case": "early",
       "codes": [
         "anchor_time_bound"
@@ -1376,6 +1390,22 @@
     },
     {
       "agree": true,
+      "case": "back",
+      "codes": [
+        "anchor_time_bound"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "cond-bound",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "no-record-truth",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
       "case": "early",
       "codes": [],
       "column": "A1-N",
@@ -1401,6 +1431,20 @@
       "localization": "n/a",
       "suspect_range": null,
       "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "back",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
     },
     {
       "agree": true,
@@ -1434,6 +1478,22 @@
     },
     {
       "agree": true,
+      "case": "back",
+      "codes": [
+        "anchor_time_bound"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-bound",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "no-record-truth",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
       "case": "early",
       "codes": [],
       "column": "A1-M",
@@ -1459,6 +1519,20 @@
       "localization": "n/a",
       "suspect_range": null,
       "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "back",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
     },
     {
       "agree": true,
@@ -1490,6 +1564,20 @@
     },
     {
       "agree": true,
+      "case": "back",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
       "case": "early",
       "codes": [],
       "column": "A2-M",
@@ -1515,6 +1603,20 @@
       "localization": "n/a",
       "suspect_range": null,
       "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "back",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
     },
     {
       "agree": true,
@@ -1723,7 +1825,8 @@
       "target_seq": 26
     }
   ],
-  "cells_run": 110,
+  "cells_planned": 117,
+  "cells_run": 117,
   "disagreements": [],
   "false_alarm_checks": [
     {
@@ -1754,5 +1857,7 @@
   },
   "log_records": 30,
   "matrix_agreement": 1.0,
-  "seed": 11
+  "sampled": false,
+  "seed": 11,
+  "stopped": null
 }

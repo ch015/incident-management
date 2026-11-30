@@ -21,8 +21,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0234 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0.0001, 0.0535] | 0.125 | 0.25 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0.0091, 3.66] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0, 0.0536] | 0.125 | 0.25 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0, 3.68] | 0.125 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.05, p_heed=0.5, team_size=3
 
@@ -37,8 +37,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0234 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0.0001, 0.0535] | 0.125 | 0.25 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0.0091, 2.76] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0, 0.0536] | 0.125 | 0.25 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0, 2.76] | 0.125 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.05, p_heed=0.9, team_size=1
 
@@ -51,10 +51,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00586 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00586 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0.0001, 0.0535] | 0.125 | 0.25 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0, 0.0536] | 0.125 | 0.25 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.05, p_heed=0.9, team_size=3
 
@@ -67,10 +67,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00586 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00586 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0.0001, 0.0535] | 0.125 | 0.25 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0214 | [0, 0.0536] | 0.125 | 0.25 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.2, p_heed=0.5, team_size=1
 
@@ -83,10 +83,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00586 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00586 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0698) | 2 | 0.0675 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0.0002, 0.0565] | 0.0625 | 0.125 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.99, 10.9] | 0.00391 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0, 0.0566] | 0.0625 | 0.125 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.97, 10.9] | 0.00391 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.2, p_heed=0.5, team_size=3
 
@@ -99,10 +99,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00586 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00586 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.93) | 2 | -0.0726 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0.0002, 0.0565] | 0.0625 | 0.125 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.23, 13.2] | 0.00781 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0, 0.0566] | 0.0625 | 0.125 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.2, 13.2] | 0.00781 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.2, p_heed=0.9, team_size=1
 
@@ -115,10 +115,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.1068) | 2 | 0.101 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0.0002, 0.0565] | 0.0625 | 0.125 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0.0091, 2.81] | 0.25 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0, 0.0566] | 0.0625 | 0.125 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0, 2.83] | 0.25 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.0, p_forget=0.2, p_heed=0.9, team_size=3
 
@@ -131,10 +131,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.9414) | 2 | -0.0604 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0.0002, 0.0565] | 0.0625 | 0.125 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0.0004, 0.1] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.0273 | [0, 0.0566] | 0.0625 | 0.125 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0, 0.101] | 0.5 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.05, p_heed=0.5, team_size=1
 
@@ -149,8 +149,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.326, 0.472] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0.0091, 3.66] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.325, 0.472] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0, 3.68] | 0.125 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.05, p_heed=0.5, team_size=3
 
@@ -165,8 +165,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.326, 0.472] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0.0091, 2.76] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.325, 0.472] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0, 2.76] | 0.125 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.05, p_heed=0.9, team_size=1
 
@@ -179,10 +179,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.326, 0.472] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.325, 0.472] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.05, p_heed=0.9, team_size=3
 
@@ -195,10 +195,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.326, 0.472] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.403 | [0.325, 0.472] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.2, p_heed=0.5, team_size=1
 
@@ -211,10 +211,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0698) | 2 | 0.0675 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.326, 0.478] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.99, 10.9] | 0.00391 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.325, 0.478] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.97, 10.9] | 0.00391 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.2, p_heed=0.5, team_size=3
 
@@ -227,10 +227,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.93) | 2 | -0.0726 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.326, 0.478] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.23, 13.2] | 0.00781 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.325, 0.478] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.2, 13.2] | 0.00781 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.2, p_heed=0.9, team_size=1
 
@@ -243,10 +243,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.1068) | 2 | 0.101 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.326, 0.478] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0.0091, 2.81] | 0.25 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.325, 0.478] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0, 2.83] | 0.25 | NA |
 
 ## Parameters: log_delay_median=5.0, log_drop=0.4, p_forget=0.2, p_heed=0.9, team_size=3
 
@@ -259,10 +259,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.9414) | 2 | -0.0604 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.326, 0.478] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0.0004, 0.1] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.407 | [0.325, 0.478] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0, 0.101] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.05, p_heed=0.5, team_size=1
 
@@ -277,8 +277,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0781, 0.242] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0.0091, 3.66] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0772, 0.242] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0, 3.68] | 0.125 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.05, p_heed=0.5, team_size=3
 
@@ -293,8 +293,8 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 |---|---|---|---|---|---|
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0781, 0.242] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0.0091, 2.76] | 0.125 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0772, 0.242] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0, 2.76] | 0.125 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.05, p_heed=0.9, team_size=1
 
@@ -307,10 +307,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0781, 0.242] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0772, 0.242] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.05, p_heed=0.9, team_size=3
 
@@ -323,10 +323,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
-| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0781, 0.242] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.159 | [0.0772, 0.242] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.2, p_heed=0.5, team_size=1
 
@@ -339,10 +339,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0698) | 2 | 0.0675 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.118, 0.305] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.99, 10.9] | 0.00391 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.117, 0.306] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.97, 10.9] | 0.00391 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.2, p_heed=0.5, team_size=3
 
@@ -355,10 +355,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.93) | 2 | -0.0726 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.118, 0.305] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.23, 13.2] | 0.00781 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.117, 0.306] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.2, 13.2] | 0.00781 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.2, p_heed=0.9, team_size=1
 
@@ -371,10 +371,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.1068) | 2 | 0.101 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.118, 0.305] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0.0091, 2.81] | 0.25 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.117, 0.306] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0, 2.83] | 0.25 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.0, p_forget=0.2, p_heed=0.9, team_size=3
 
@@ -387,10 +387,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.9414) | 2 | -0.0604 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.118, 0.305] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0.0004, 0.1] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.212 | [0.117, 0.306] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0, 0.101] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.05, p_heed=0.5, team_size=1
 
@@ -406,7 +406,7 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
 | H3: C2 vs B1 (greater) | 10 | 0.472 | [0.399, 0.543] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0.0091, 3.66] | 0.125 | NA |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.5 | [0, 3.68] | 0.125 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.05, p_heed=0.5, team_size=3
 
@@ -422,7 +422,7 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 | H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.111 | [-0.178, -0.0444] | 0.00781 | 0.0156 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
 | H3: C2 vs B1 (greater) | 10 | 0.472 | [0.399, 0.543] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0.0091, 2.76] | 0.125 | NA |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.1 | [0, 2.76] | 0.125 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.05, p_heed=0.9, team_size=1
 
@@ -435,10 +435,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0104) | 2 | 0.0104 | NA | 0.25 | 0.25 |
 | H3: C2 vs B1 (greater) | 10 | 0.472 | [0.399, 0.543] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.05, p_heed=0.9, team_size=3
 
@@ -451,10 +451,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.112] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.167 | [-0.222, -0.111] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.8405) | 2 | -0.174 | NA | 0.75 | 0.75 |
 | H3: C2 vs B1 (greater) | 10 | 0.472 | [0.399, 0.543] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0.0091, 2.4] | 0.5 | NA |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.726 | [0, 2.42] | 0.5 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.2, p_heed=0.5, team_size=1
 
@@ -467,10 +467,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.0698) | 2 | 0.0675 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.451, 0.586] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.99, 10.9] | 0.00391 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.45, 0.587] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 6.93 | [2.97, 10.9] | 0.00391 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.2, p_heed=0.5, team_size=3
 
@@ -483,10 +483,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.332, -0.149] | 0.00195 | 0.00391 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.244 | [-0.333, -0.148] | 0.00195 | 0.00391 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.93) | 2 | -0.0726 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.451, 0.586] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.23, 13.2] | 0.00781 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.45, 0.587] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 7.22 | [1.2, 13.2] | 0.00781 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.2, p_heed=0.9, team_size=1
 
@@ -499,10 +499,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 1.1068) | 2 | 0.101 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.451, 0.586] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0.0091, 2.81] | 0.25 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.45, 0.587] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 1.13 | [0, 2.83] | 0.25 | NA |
 
 ## Parameters: log_delay_median=60.0, log_drop=0.4, p_forget=0.2, p_heed=0.9, team_size=3
 
@@ -515,10 +515,10 @@ Runs: 11520 of 11520 planned (full); variants: 30 from 10 families; k = 3.
 
 | comparison | families | mean family difference | 95% CI | one-sided p | Holm p |
 |---|---|---|---|---|---|
-| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.638, -0.371] | 0.000977 | 0.00293 |
+| H1_T2_analogue: C1-soft vs B1 (less) | 10 | -0.511 | [-0.639, -0.37] | 0.000977 | 0.00293 |
 | H2_T2_analogue: C1-soft vs B1 (greater) (ratio 0.9414) | 2 | -0.0604 | NA | 0.25 | 0.25 |
-| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.451, 0.586] | 0.000977 | 0.00293 |
-| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0.0004, 0.1] | 0.5 | NA |
+| H3: C2 vs B1 (greater) | 10 | 0.521 | [0.45, 0.587] | 0.000977 | 0.00293 |
+| hard_gate_cost_ttc: C1-hard vs C1-soft (greater) | 10 | 0.0303 | [0, 0.101] | 0.5 | NA |
 
 Notes: H2 uses the linear families only (S1, S8), so its exact test has 2^2 = 4 sign assignments and its smallest
 possible p is 0.25. H1 and H2 are labelled `T2_analogue` because their hypotheses are about T3a/T3b responders.

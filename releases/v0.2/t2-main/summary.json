@@ -616,8 +616,8 @@
         },
         "H3": {
           "ci95": [
-            0.2456,
-            0.3332
+            0.2452,
+            0.3333
           ],
           "control": "B1",
           "direction": "greater",
@@ -643,8 +643,8 @@
         },
         "H3_aux_C3_vs_C1": {
           "ci95": [
-            0.2805,
-            0.3555
+            0.2803,
+            0.3556
           ],
           "control": "C1-soft",
           "direction": "greater",
@@ -669,8 +669,8 @@
         },
         "hard_gate_cost_ttc": {
           "ci95": [
-            0.0061,
-            1.6222
+            0.0,
+            1.6324
           ],
           "control": "C1-soft",
           "direction": "greater",
@@ -699,6 +699,7 @@
   "reps": 5,
   "runs": 900,
   "sampled": false,
+  "stopped": null,
   "tier": "T2",
   "variants": 30
 }

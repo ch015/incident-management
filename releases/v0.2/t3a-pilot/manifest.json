@@ -1,13 +1,13 @@
 {
   "config": "experiments/t3a-pilot.yaml",
   "config_sha256": "c45f74c3f3f08ddd607e6a19f031cb4aa87bdb54ee7a11bd6bbfeef4c02047ad",
-  "elapsed_s": 0.27,
+  "elapsed_s": 0.19,
   "experiment": "t3a-pilot",
-  "git_commit": "d9a776e06e2b7db86de55f607278d942231feae0",
+  "git_commit": "13aecd734b44f02d330be379eaf36fb82147e0f6",
   "git_dirty": false,
   "incman_version": "0.2.0",
   "platform": "macOS-26.5-arm64-arm-64bit",
   "python": "3.12.13",
   "sample": null,
-  "started_utc": "2026-11-30T00:40:11Z"
+  "started_utc": "2026-11-30T01:15:23Z"
 }
