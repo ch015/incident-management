@@ -140,7 +140,7 @@ def test_full_matrix_agrees_and_has_no_false_alarms(tmp_path):
     assert result["false_alarm_rate"] == 0
     assert result["disagreements"] == []
     assert result["matrix_agreement"] == 1.0
-    assert result["cells_run"] == 110
+    assert result["cells_run"] == 117  # 110 + 7 K8 backward-shift cases (review V-m8)
     assert (tmp_path / "custody-matrix.md").read_text(encoding="utf-8").count("|") > 50
 
 

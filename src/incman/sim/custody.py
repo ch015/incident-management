@@ -5,7 +5,15 @@ fresh synthetic log, tampers with a copy, runs the verifier with the inputs
 that anchor method gives it, and compares "detected?" with
 ``specs/custody/matrix.yaml``. Conditional cells are run as two sub-cases:
 the change before the last anchor (``early``) and after it (``late``); for K8
-``early`` means forged times that leave the anchor bounds.
+``early`` means forged times that leave the anchor bounds by a forward shift,
+``back`` a backward shift of the whole log (review V-m8), ``late`` a forward
+shift after the last anchor (inside the bounds).
+
+K8 is modelled as forgery by the writer in every attacker column (§5.5 ⑤):
+chain recomputed, MACs re-signed, anchor hashes rewritten. The columns
+therefore differ only in whether the attacker can also rewrite the anchor
+service's ``anchored_at`` (A2). The K8 row checks the time-bound mechanism,
+not the A0/A1 capability definitions.
 
 Inputs per method: N = log only; H = log + anchor file; M = log + HMAC key.
 The evidence store is always given, because checking bytes against logged
@@ -117,12 +125,12 @@ def _expected(value: str, k: str, case: str) -> bool | None:
         return False
     if value == "n/a":
         return None
-    return case == "early"  # cond-anchor and cond-bound
+    return case in ("early", "back")  # cond-anchor and cond-bound
 
 
 def _target(k: str, case: str) -> int:
     pos = EARLY if case == "early" else LATE
-    if k == "K7":
+    if k == "K7" or case == "back":
         return 0
     if k == "K5":
         return pos["evidence_seq"]
@@ -166,7 +174,7 @@ def run_cell(base: dict[str, Any], tmp: Path, k: str, column: str, case: str, ex
             rewrite_anchors=a2,
             evidence_dir=evdir,
             signer=base["signer"],
-            shift_ms=SHIFT_MS,
+            shift_ms=-SHIFT_MS if case == "back" else SHIFT_MS,
         )
         if not needs_anchor_copy:
             shutil.copyfile(src / "anchors.jsonl", anchors)
@@ -237,7 +245,7 @@ def run_matrix(matrix_path: Path, out: Path, seed: int = 11, *, limit: int | Non
             for column, value in row.items():
                 # Both positions for every type except K6 (no position) and K7
                 # (always from seq 0); unconditional cells expect the same for both.
-                cases = ["early"] if k in ("K6", "K7") else ["early", "late"]
+                cases = ["early"] if k in ("K6", "K7") else (["early", "late", "back"] if k == "K8" else ["early", "late"])
                 if value == "n/a":
                     cells.append(CellResult(k, column, "-", value, None, False, None, [], None, None, None, "n/a"))
                     continue
@@ -295,7 +303,11 @@ def render_markdown(result: dict[str, Any], matrix: dict[str, dict[str, str]]) -
         "",
         *([f"**Incomplete:** {result['cells_run']} of {result['cells_planned']} sub-cells ({result['stopped'] or 'sample'}).", ""] if result["stopped"] or result["sampled"] else []),
         "Each cell shows observed detection for the change before the last anchor / after it "
-        "(K8: forged times outside / inside the anchor bounds). `!` marks a disagreement with the expectation.",
+        "(K8: forward shift outside the bounds / forward shift after the last anchor / backward shift of the whole log). "
+        "`!` marks a disagreement with the expectation.",
+        "",
+        "K8 is run as forgery by the writer in every column (chain, MACs and anchor hashes recomputed); the attacker columns "
+        "differ only in whether `anchored_at` is rewritten too (A2). The K8 row tests the time-bound mechanism, not the A0/A1 definitions.",
         "",
         "| type | " + " | ".join(c.replace("-", "·") for c in cols) + " |",
         "|---|" + "---|" * len(cols),

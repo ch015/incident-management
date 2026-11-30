@@ -11,7 +11,8 @@ Modes (K numbers from §5.5):
   ``seq`` (needs ``evidence_dir``). With recomputation (A1) the attacker also
   stores the new bytes under their new hash and rewrites the logged hash.
 * ``timeshift`` K8: shift ``record_time`` and ``event_time`` of every record
-  from ``seq`` on by ``shift_ms``, keeping them monotonic. K8 includes forgery
+  from ``seq`` on by ``shift_ms``, keeping them monotonic. A negative shift
+  (backward) must start at seq 0. K8 includes forgery
   by the writer at write time (§5.5 ⑤), so this mode models the writer: it
   recomputes the chain, re-signs MACs with the writer's key (``signer``) and
   writes the forged hashes and record times into the anchor lines. The anchor
@@ -144,8 +145,12 @@ def tamper_copy(
                 path.write_bytes(bytes(data))
                 index = len(records)  # the log itself is unchanged
         elif mode == "timeshift":
-            if shift_ms <= 0:
-                raise TamperError("timeshift needs a positive shift_ms")
+            if shift_ms == 0:
+                raise TamperError("timeshift needs a non-zero shift_ms")
+            if shift_ms < 0 and index > 0:
+                raise TamperError("a backward shift must start at seq 0, or record times would decrease")
+            if shift_ms < 0 and min(r["body"]["event_time"] for r in records) + shift_ms < 0:
+                raise TamperError("backward shift would make times negative")
             for r in records[index:]:
                 r["body"]["record_time"] += shift_ms
                 r["body"]["event_time"] += shift_ms
