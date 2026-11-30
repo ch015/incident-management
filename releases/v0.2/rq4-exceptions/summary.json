@@ -1,0 +1,418 @@
+{
+  "experiment": "rq4-exceptions",
+  "grid": [
+    {
+      "approver_days": 1.0,
+      "check_days": 7.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.7119,
+        0.7235
+      ],
+      "e1_vs_e0_reduction_median": 0.7159,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0445,
+          "overdue_exposure_days": 861.7995,
+          "time_to_revalidation_median_days": 4.9602,
+          "uncontrolled_overdue_exposure_days": 861.7995
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0133,
+          "overdue_exposure_days": 242.7822,
+          "time_to_revalidation_median_days": 0.9972,
+          "uncontrolled_overdue_exposure_days": 242.7822
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0133,
+          "overdue_exposure_days": 242.7822,
+          "time_to_revalidation_median_days": 0.9972,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 1.0,
+      "check_days": 30.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.9192,
+        0.924
+      ],
+      "e1_vs_e0_reduction_median": 0.9207,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1288,
+          "overdue_exposure_days": 2873.3883,
+          "time_to_revalidation_median_days": 17.4495,
+          "uncontrolled_overdue_exposure_days": 2873.3883
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0129,
+          "overdue_exposure_days": 225.7581,
+          "time_to_revalidation_median_days": 1.0134,
+          "uncontrolled_overdue_exposure_days": 225.7581
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0129,
+          "overdue_exposure_days": 225.7581,
+          "time_to_revalidation_median_days": 1.0134,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 1.0,
+      "check_days": 90.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.9743,
+        0.9755
+      ],
+      "e1_vs_e0_reduction_median": 0.975,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.3426,
+          "overdue_exposure_days": 9458.5128,
+          "time_to_revalidation_median_days": 65.4718,
+          "uncontrolled_overdue_exposure_days": 9458.5128
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0132,
+          "overdue_exposure_days": 238.1247,
+          "time_to_revalidation_median_days": 0.993,
+          "uncontrolled_overdue_exposure_days": 238.1247
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0132,
+          "overdue_exposure_days": 238.1247,
+          "time_to_revalidation_median_days": 0.993,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 3.0,
+      "check_days": 7.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.4484,
+        0.4685
+      ],
+      "e1_vs_e0_reduction_median": 0.4586,
+      "h5_holds_at_point": false,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.063,
+          "overdue_exposure_days": 1311.3693,
+          "time_to_revalidation_median_days": 6.9629,
+          "uncontrolled_overdue_exposure_days": 1311.3693
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0359,
+          "overdue_exposure_days": 719.8563,
+          "time_to_revalidation_median_days": 3.0411,
+          "uncontrolled_overdue_exposure_days": 719.8563
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0359,
+          "overdue_exposure_days": 719.8563,
+          "time_to_revalidation_median_days": 3.0411,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 3.0,
+      "check_days": 30.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.7807,
+        0.794
+      ],
+      "e1_vs_e0_reduction_median": 0.7864,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1452,
+          "overdue_exposure_days": 3399.5825,
+          "time_to_revalidation_median_days": 19.8772,
+          "uncontrolled_overdue_exposure_days": 3399.5825
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0368,
+          "overdue_exposure_days": 708.0004,
+          "time_to_revalidation_median_days": 3.0165,
+          "uncontrolled_overdue_exposure_days": 708.0004
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0368,
+          "overdue_exposure_days": 708.0004,
+          "time_to_revalidation_median_days": 3.0165,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 3.0,
+      "check_days": 90.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.922,
+        0.9267
+      ],
+      "e1_vs_e0_reduction_median": 0.9245,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.3494,
+          "overdue_exposure_days": 9462.5103,
+          "time_to_revalidation_median_days": 65.8559,
+          "uncontrolled_overdue_exposure_days": 9462.5103
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0377,
+          "overdue_exposure_days": 722.259,
+          "time_to_revalidation_median_days": 2.9522,
+          "uncontrolled_overdue_exposure_days": 722.259
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0377,
+          "overdue_exposure_days": 722.259,
+          "time_to_revalidation_median_days": 2.9522,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 7.0,
+      "check_days": 7.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.2621,
+        0.2738
+      ],
+      "e1_vs_e0_reduction_median": 0.2664,
+      "h5_holds_at_point": false,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1018,
+          "overdue_exposure_days": 2255.7191,
+          "time_to_revalidation_median_days": 10.7289,
+          "uncontrolled_overdue_exposure_days": 2255.7191
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0771,
+          "overdue_exposure_days": 1651.0669,
+          "time_to_revalidation_median_days": 6.9591,
+          "uncontrolled_overdue_exposure_days": 1651.0669
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0771,
+          "overdue_exposure_days": 1651.0669,
+          "time_to_revalidation_median_days": 6.9591,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 7.0,
+      "check_days": 30.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.5994,
+        0.6134
+      ],
+      "e1_vs_e0_reduction_median": 0.6073,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1695,
+          "overdue_exposure_days": 4102.6156,
+          "time_to_revalidation_median_days": 23.8119,
+          "uncontrolled_overdue_exposure_days": 4102.6156
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0753,
+          "overdue_exposure_days": 1615.4109,
+          "time_to_revalidation_median_days": 6.8698,
+          "uncontrolled_overdue_exposure_days": 1615.4109
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0753,
+          "overdue_exposure_days": 1615.4109,
+          "time_to_revalidation_median_days": 6.8698,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 7.0,
+      "check_days": 90.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.8303,
+        0.8379
+      ],
+      "e1_vs_e0_reduction_median": 0.8333,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.3594,
+          "overdue_exposure_days": 10005.1151,
+          "time_to_revalidation_median_days": 65.8931,
+          "uncontrolled_overdue_exposure_days": 10005.1151
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0759,
+          "overdue_exposure_days": 1681.6106,
+          "time_to_revalidation_median_days": 6.9387,
+          "uncontrolled_overdue_exposure_days": 1681.6106
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.0759,
+          "overdue_exposure_days": 1681.6106,
+          "time_to_revalidation_median_days": 6.9387,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 14.0,
+      "check_days": 7.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.1453,
+        0.1563
+      ],
+      "e1_vs_e0_reduction_median": 0.1504,
+      "h5_holds_at_point": false,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1561,
+          "overdue_exposure_days": 3772.1096,
+          "time_to_revalidation_median_days": 17.3737,
+          "uncontrolled_overdue_exposure_days": 3772.1096
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1351,
+          "overdue_exposure_days": 3198.4514,
+          "time_to_revalidation_median_days": 13.9573,
+          "uncontrolled_overdue_exposure_days": 3198.4514
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1351,
+          "overdue_exposure_days": 3198.4514,
+          "time_to_revalidation_median_days": 13.9573,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 14.0,
+      "check_days": 30.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.4182,
+        0.4294
+      ],
+      "e1_vs_e0_reduction_median": 0.4264,
+      "h5_holds_at_point": false,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.2256,
+          "overdue_exposure_days": 5664.9003,
+          "time_to_revalidation_median_days": 30.8536,
+          "uncontrolled_overdue_exposure_days": 5664.9003
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1384,
+          "overdue_exposure_days": 3261.1217,
+          "time_to_revalidation_median_days": 14.0188,
+          "uncontrolled_overdue_exposure_days": 3261.1217
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1384,
+          "overdue_exposure_days": 3261.1217,
+          "time_to_revalidation_median_days": 14.0188,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    },
+    {
+      "approver_days": 14.0,
+      "check_days": 90.0,
+      "e1_vs_e0_reduction_ci95": [
+        0.6926,
+        0.7049
+      ],
+      "e1_vs_e0_reduction_median": 0.699,
+      "h5_holds_at_point": true,
+      "median_by_condition": {
+        "E0": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.3926,
+          "overdue_exposure_days": 10944.2623,
+          "time_to_revalidation_median_days": 69.5268,
+          "uncontrolled_overdue_exposure_days": 10944.2623
+        },
+        "E1": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1397,
+          "overdue_exposure_days": 3293.2901,
+          "time_to_revalidation_median_days": 13.8997,
+          "uncontrolled_overdue_exposure_days": 3293.2901
+        },
+        "E2": {
+          "audit_trail_completeness": 1.0,
+          "overdue_exception_rate": 0.1397,
+          "overdue_exposure_days": 3293.2901,
+          "time_to_revalidation_median_days": 13.8997,
+          "uncontrolled_overdue_exposure_days": 0.0
+        }
+      },
+      "reps": 50
+    }
+  ],
+  "h5_holds_everywhere": false,
+  "population_exceptions": 88,
+  "sampled": false,
+  "sesoi_reduction": 0.5,
+  "tier": "T2"
+}

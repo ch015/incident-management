@@ -1,0 +1,658 @@
+{
+  "budget": {
+    "calls": 244,
+    "caps": {
+      "calls": 400,
+      "cost_usd": 0.0,
+      "input_tokens": 4000000,
+      "output_tokens": 400000
+    },
+    "cost_usd_at_configured_prices": 0.0,
+    "input_tokens": 647860,
+    "output_tokens": 14584
+  },
+  "conditions": [
+    "B0",
+    "B1",
+    "C1-soft",
+    "C1-hard",
+    "C2",
+    "C3-soft"
+  ],
+  "experiment": "t3a-pilot",
+  "families": [
+    "s01-phishing-mailbox",
+    "s08-lost-laptop"
+  ],
+  "model": "scripted-stand-in",
+  "planned_runs": 12,
+  "points": [
+    {
+      "by_condition": {
+        "B0": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 1,
+            "p90": 0.0
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3485,
+            "median": 0.3485,
+            "n": 2,
+            "p90": 0.3636
+          },
+          "timeline_recall": {
+            "mean": 0.4167,
+            "median": 0.4167,
+            "n": 2,
+            "p90": 0.5
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.6161,
+            "median": 0.6161,
+            "n": 2,
+            "p90": 0.6963
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 160.2314,
+          "ttc_decl_min": {
+            "mean": 232.9355,
+            "median": 232.9355,
+            "n": 2,
+            "p90": 305.6395
+          },
+          "ttr_min": {
+            "mean": 320.3273,
+            "median": 320.3273,
+            "n": 2,
+            "p90": 434.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        },
+        "B1": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 1,
+            "p90": 0.0
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3485,
+            "median": 0.3485,
+            "n": 2,
+            "p90": 0.3636
+          },
+          "timeline_recall": {
+            "mean": 0.4167,
+            "median": 0.4167,
+            "n": 2,
+            "p90": 0.5
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.6161,
+            "median": 0.6161,
+            "n": 2,
+            "p90": 0.6963
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 160.2314,
+          "ttc_decl_min": {
+            "mean": 232.9355,
+            "median": 232.9355,
+            "n": 2,
+            "p90": 305.6395
+          },
+          "ttr_min": {
+            "mean": 320.3273,
+            "median": 320.3273,
+            "n": 2,
+            "p90": 434.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        },
+        "C1-hard": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.3333,
+            "median": 0.3333,
+            "n": 1,
+            "p90": 0.3333
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3,
+            "median": 0.3,
+            "n": 2,
+            "p90": 0.4
+          },
+          "timeline_recall": {
+            "mean": 0.3333,
+            "median": 0.3333,
+            "n": 2,
+            "p90": 0.5
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.7534,
+            "median": 0.7534,
+            "n": 2,
+            "p90": 0.7693
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 163.2314,
+          "ttc_decl_min": {
+            "mean": 235.9355,
+            "median": 235.9355,
+            "n": 2,
+            "p90": 308.6395
+          },
+          "ttr_min": {
+            "mean": 323.3273,
+            "median": 323.3273,
+            "n": 2,
+            "p90": 437.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        },
+        "C1-soft": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.3333,
+            "median": 0.3333,
+            "n": 1,
+            "p90": 0.3333
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3,
+            "median": 0.3,
+            "n": 2,
+            "p90": 0.4
+          },
+          "timeline_recall": {
+            "mean": 0.3333,
+            "median": 0.3333,
+            "n": 2,
+            "p90": 0.5
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.7534,
+            "median": 0.7534,
+            "n": 2,
+            "p90": 0.7693
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 163.2314,
+          "ttc_decl_min": {
+            "mean": 235.9355,
+            "median": 235.9355,
+            "n": 2,
+            "p90": 308.6395
+          },
+          "ttr_min": {
+            "mean": 323.3273,
+            "median": 323.3273,
+            "n": 2,
+            "p90": 437.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        },
+        "C2": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 1,
+            "p90": 0.0
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3667,
+            "median": 0.3667,
+            "n": 2,
+            "p90": 0.4
+          },
+          "timeline_recall": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 2,
+            "p90": 1.0
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 152.2314,
+          "ttc_decl_min": {
+            "mean": 222.9355,
+            "median": 222.9355,
+            "n": 2,
+            "p90": 293.6395
+          },
+          "ttr_min": {
+            "mean": 306.3273,
+            "median": 306.3273,
+            "n": 2,
+            "p90": 416.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        },
+        "C3-soft": {
+          "clean_containment": 1.0,
+          "critical_omission_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "critical_omission_run": 0.0,
+          "custody_completeness": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 1,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 0,
+          "omission_rate": {
+            "mean": 0.05,
+            "median": 0.05,
+            "n": 2,
+            "p90": 0.1
+          },
+          "order_violation_rate": {
+            "mean": 0.3333,
+            "median": 0.3333,
+            "n": 1,
+            "p90": 0.3333
+          },
+          "runs": 2,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "sla_breach": 1.0,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3475,
+            "median": 0.3475,
+            "n": 2,
+            "p90": 0.375
+          },
+          "timeline_recall": {
+            "mean": 1.0,
+            "median": 1.0,
+            "n": 2,
+            "p90": 1.0
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 2,
+            "p90": 0.0
+          },
+          "tta_min": {
+            "mean": 12.3298,
+            "median": 12.3298,
+            "n": 2,
+            "p90": 13.138
+          },
+          "ttc_decl_km_median_min": 157.2314,
+          "ttc_decl_min": {
+            "mean": 227.9355,
+            "median": 227.9355,
+            "n": 2,
+            "p90": 298.6395
+          },
+          "ttr_min": {
+            "mean": 311.3273,
+            "median": 311.3273,
+            "n": 2,
+            "p90": 421.2253
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0227,
+            "median": 0.0227,
+            "n": 2,
+            "p90": 0.0455
+          }
+        }
+      },
+      "params": {},
+      "tests": {
+        "H1_T2_analogue": {
+          "ci95": null,
+          "control": "B1",
+          "direction": "less",
+          "families": 2,
+          "family_mean_difference": 0.0,
+          "family_means": {
+            "s01-phishing-mailbox": 0.0,
+            "s08-lost-laptop": 0.0
+          },
+          "metric": "H1_T2_analogue",
+          "p_holm": 1.0,
+          "p_one_sided": 1.0,
+          "permutations": 4,
+          "treat": "C1-soft"
+        },
+        "H1_aux_C3_vs_C2": {
+          "ci95": null,
+          "control": "C2",
+          "direction": "less",
+          "families": 2,
+          "family_mean_difference": 0.0,
+          "family_means": {
+            "s01-phishing-mailbox": 0.0,
+            "s08-lost-laptop": 0.0
+          },
+          "metric": "H1_aux_C3_vs_C2",
+          "p_one_sided": 1.0,
+          "permutations": 4,
+          "treat": "C3-soft"
+        },
+        "H2_T2_analogue": {
+          "ci95": null,
+          "control": "B1",
+          "direction": "greater",
+          "families": 2,
+          "family_mean_difference": 0.0142,
+          "family_means": {
+            "s01-phishing-mailbox": 0.0098,
+            "s08-lost-laptop": 0.0185
+          },
+          "geometric_mean_ratio": 1.0143,
+          "metric": "H2_T2_analogue",
+          "p_holm": 0.75,
+          "p_one_sided": 0.25,
+          "p_one_sided_vs_0.85": 0.25,
+          "permutations": 4,
+          "treat": "C1-soft"
+        },
+        "H3": {
+          "ci95": null,
+          "control": "B1",
+          "direction": "greater",
+          "families": 2,
+          "family_mean_difference": 0.5833,
+          "family_means": {
+            "s01-phishing-mailbox": 0.5,
+            "s08-lost-laptop": 0.6667
+          },
+          "metric": "H3",
+          "p_holm": 0.75,
+          "p_one_sided": 0.25,
+          "permutations": 4,
+          "treat": "C2"
+        },
+        "H3_aux_C3_vs_C1": {
+          "ci95": null,
+          "control": "C1-soft",
+          "direction": "greater",
+          "families": 2,
+          "family_mean_difference": 0.6667,
+          "family_means": {
+            "s01-phishing-mailbox": 0.5,
+            "s08-lost-laptop": 0.8333
+          },
+          "metric": "H3_aux_C3_vs_C1",
+          "p_one_sided": 0.25,
+          "permutations": 4,
+          "treat": "C3-soft"
+        },
+        "hard_gate_cost_ttc": {
+          "ci95": null,
+          "control": "C1-soft",
+          "direction": "greater",
+          "families": 2,
+          "family_mean_difference": 0.0,
+          "family_means": {
+            "s01-phishing-mailbox": 0.0,
+            "s08-lost-laptop": 0.0
+          },
+          "metric": "hard_gate_cost_ttc",
+          "p_one_sided": 1.0,
+          "permutations": 4,
+          "treat": "C1-hard"
+        }
+      }
+    }
+  ],
+  "provider": "fixture",
+  "real_model_results": false,
+  "reps": 1,
+  "runs": 12,
+  "sampled": false,
+  "stopped": null,
+  "system_prompt_sha256": "a87cc11f291ab74833231728dff54fc4037b73c0cb10b7df08a0e8c68e161a5a",
+  "tier": "T3a",
+  "variants": 2
+}

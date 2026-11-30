@@ -1,0 +1,704 @@
+{
+  "conditions": [
+    "B0",
+    "B1",
+    "C1-soft",
+    "C1-hard",
+    "C2",
+    "C3-soft"
+  ],
+  "experiment": "t2-main",
+  "families": [
+    "s01-phishing-mailbox",
+    "s02-ransomware-fileserver",
+    "s03-cloud-key-leak",
+    "s04-webshell",
+    "s05-insider-exfil",
+    "s06-malicious-dependency",
+    "s07-oauth-consent",
+    "s08-lost-laptop",
+    "s09-bec-payment",
+    "s10-ddos"
+  ],
+  "planned_runs": 900,
+  "points": [
+    {
+      "by_condition": {
+        "B0": {
+          "clean_containment": 0.8067,
+          "critical_omission_rate": {
+            "mean": 0.0981,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.2857
+          },
+          "critical_omission_run": 0.3933,
+          "custody_completeness": {
+            "mean": 0.9481,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.1052,
+            "median": 0.1,
+            "n": 150,
+            "p90": 0.25
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 123,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7467,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3594,
+            "median": 0.3571,
+            "n": 150,
+            "p90": 0.4615
+          },
+          "timeline_recall": {
+            "mean": 0.7108,
+            "median": 0.7143,
+            "n": 150,
+            "p90": 0.9
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.5732,
+            "median": 0.0,
+            "n": 150,
+            "p90": 2.0
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 148.9064,
+          "ttc_decl_min": {
+            "mean": 152.966,
+            "median": 148.6666,
+            "n": 150,
+            "p90": 225.9219
+          },
+          "ttr_min": {
+            "mean": 276.2674,
+            "median": 265.7083,
+            "n": 150,
+            "p90": 405.6393
+          },
+          "weighted_omission_rate": {
+            "mean": 0.1018,
+            "median": 0.0557,
+            "n": 150,
+            "p90": 0.2812
+          }
+        },
+        "B1": {
+          "clean_containment": 0.8067,
+          "critical_omission_rate": {
+            "mean": 0.0981,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.2857
+          },
+          "critical_omission_run": 0.3933,
+          "custody_completeness": {
+            "mean": 0.9481,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.1052,
+            "median": 0.1,
+            "n": 150,
+            "p90": 0.25
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 123,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7467,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3594,
+            "median": 0.3571,
+            "n": 150,
+            "p90": 0.4615
+          },
+          "timeline_recall": {
+            "mean": 0.7108,
+            "median": 0.7143,
+            "n": 150,
+            "p90": 0.9
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.5732,
+            "median": 0.0,
+            "n": 150,
+            "p90": 2.0
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 148.9064,
+          "ttc_decl_min": {
+            "mean": 152.966,
+            "median": 148.6666,
+            "n": 150,
+            "p90": 225.9219
+          },
+          "ttr_min": {
+            "mean": 276.2674,
+            "median": 265.7083,
+            "n": 150,
+            "p90": 405.6393
+          },
+          "weighted_omission_rate": {
+            "mean": 0.1018,
+            "median": 0.0557,
+            "n": 150,
+            "p90": 0.2812
+          }
+        },
+        "C1-hard": {
+          "clean_containment": 0.8933,
+          "critical_omission_rate": {
+            "mean": 0.0283,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1429
+          },
+          "critical_omission_run": 0.1533,
+          "custody_completeness": {
+            "mean": 0.9926,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.0634,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1667
+          },
+          "order_violation_rate": {
+            "mean": 0.0063,
+            "median": 0.0,
+            "n": 133,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0069,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7133,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3566,
+            "median": 0.3571,
+            "n": 150,
+            "p90": 0.4545
+          },
+          "timeline_recall": {
+            "mean": 0.7014,
+            "median": 0.7143,
+            "n": 150,
+            "p90": 0.8889
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.4727,
+            "median": 0.0,
+            "n": 150,
+            "p90": 1.5791
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 132.9587,
+          "ttc_decl_min": {
+            "mean": 133.6332,
+            "median": 132.3907,
+            "n": 150,
+            "p90": 188.5267
+          },
+          "ttr_min": {
+            "mean": 246.2208,
+            "median": 240.6834,
+            "n": 150,
+            "p90": 329.4536
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0446,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1579
+          }
+        },
+        "C1-soft": {
+          "clean_containment": 0.8933,
+          "critical_omission_rate": {
+            "mean": 0.0283,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1429
+          },
+          "critical_omission_run": 0.1533,
+          "custody_completeness": {
+            "mean": 0.9926,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.0634,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1667
+          },
+          "order_violation_rate": {
+            "mean": 0.0063,
+            "median": 0.0,
+            "n": 133,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7067,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3556,
+            "median": 0.355,
+            "n": 150,
+            "p90": 0.4545
+          },
+          "timeline_recall": {
+            "mean": 0.6996,
+            "median": 0.7143,
+            "n": 150,
+            "p90": 0.8889
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.4727,
+            "median": 0.0,
+            "n": 150,
+            "p90": 1.5791
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 131.8228,
+          "ttc_decl_min": {
+            "mean": 132.2271,
+            "median": 131.2277,
+            "n": 150,
+            "p90": 185.6904
+          },
+          "ttr_min": {
+            "mean": 244.1595,
+            "median": 238.076,
+            "n": 150,
+            "p90": 328.9415
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0446,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1579
+          }
+        },
+        "C2": {
+          "clean_containment": 0.8067,
+          "critical_omission_rate": {
+            "mean": 0.0981,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.2857
+          },
+          "critical_omission_run": 0.3933,
+          "custody_completeness": {
+            "mean": 0.9481,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.1052,
+            "median": 0.1,
+            "n": 150,
+            "p90": 0.25
+          },
+          "order_violation_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 123,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7467,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3302,
+            "median": 0.3267,
+            "n": 150,
+            "p90": 0.375
+          },
+          "timeline_recall": {
+            "mean": 0.9949,
+            "median": 1.0,
+            "n": 150,
+            "p90": 1.0
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.0773,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.3484
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 148.9064,
+          "ttc_decl_min": {
+            "mean": 152.966,
+            "median": 148.6666,
+            "n": 150,
+            "p90": 225.9219
+          },
+          "ttr_min": {
+            "mean": 276.2674,
+            "median": 265.7083,
+            "n": 150,
+            "p90": 405.6393
+          },
+          "weighted_omission_rate": {
+            "mean": 0.1018,
+            "median": 0.0557,
+            "n": 150,
+            "p90": 0.2812
+          }
+        },
+        "C3-soft": {
+          "clean_containment": 0.8933,
+          "critical_omission_rate": {
+            "mean": 0.0283,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1429
+          },
+          "critical_omission_run": 0.1533,
+          "custody_completeness": {
+            "mean": 0.9926,
+            "median": 1.0,
+            "n": 135,
+            "p90": 1.0
+          },
+          "ended_by_t_max": 1,
+          "omission_rate": {
+            "mean": 0.0634,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1667
+          },
+          "order_violation_rate": {
+            "mean": 0.0063,
+            "median": 0.0,
+            "n": 133,
+            "p90": 0.0
+          },
+          "runs": 150,
+          "skip_rate": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "sla_breach": 0.7067,
+          "time_semantics_error": {
+            "mean": 0.0,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.0
+          },
+          "timeline_precision": {
+            "mean": 0.3217,
+            "median": 0.3182,
+            "n": 150,
+            "p90": 0.375
+          },
+          "timeline_recall": {
+            "mean": 0.9912,
+            "median": 1.0,
+            "n": 150,
+            "p90": 1.0
+          },
+          "timestamp_error_median_min": {
+            "mean": 0.0932,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.4625
+          },
+          "tta_min": {
+            "mean": 11.4067,
+            "median": 10.3178,
+            "n": 150,
+            "p90": 19.6454
+          },
+          "ttc_decl_km_median_min": 131.8228,
+          "ttc_decl_min": {
+            "mean": 132.2271,
+            "median": 131.2277,
+            "n": 150,
+            "p90": 185.6904
+          },
+          "ttr_min": {
+            "mean": 244.1595,
+            "median": 238.076,
+            "n": 150,
+            "p90": 328.9415
+          },
+          "weighted_omission_rate": {
+            "mean": 0.0446,
+            "median": 0.0,
+            "n": 150,
+            "p90": 0.1579
+          }
+        }
+      },
+      "params": {},
+      "tests": {
+        "H1_T2_analogue": {
+          "ci95": [
+            -0.3167,
+            -0.1667
+          ],
+          "control": "B1",
+          "direction": "less",
+          "families": 10,
+          "family_mean_difference": -0.24,
+          "family_means": {
+            "s01-phishing-mailbox": -0.1333,
+            "s02-ransomware-fileserver": -0.4,
+            "s03-cloud-key-leak": -0.3333,
+            "s04-webshell": -0.2667,
+            "s05-insider-exfil": -0.1333,
+            "s06-malicious-dependency": -0.3333,
+            "s07-oauth-consent": -0.1333,
+            "s08-lost-laptop": -0.1333,
+            "s09-bec-payment": -0.2667,
+            "s10-ddos": -0.2667
+          },
+          "metric": "H1_T2_analogue",
+          "p_holm": 0.002931,
+          "p_one_sided": 0.000977,
+          "permutations": 1024,
+          "treat": "C1-soft"
+        },
+        "H1_aux_C3_vs_C2": {
+          "ci95": [
+            -0.3167,
+            -0.1667
+          ],
+          "control": "C2",
+          "direction": "less",
+          "families": 10,
+          "family_mean_difference": -0.24,
+          "family_means": {
+            "s01-phishing-mailbox": -0.1333,
+            "s02-ransomware-fileserver": -0.4,
+            "s03-cloud-key-leak": -0.3333,
+            "s04-webshell": -0.2667,
+            "s05-insider-exfil": -0.1333,
+            "s06-malicious-dependency": -0.3333,
+            "s07-oauth-consent": -0.1333,
+            "s08-lost-laptop": -0.1333,
+            "s09-bec-payment": -0.2667,
+            "s10-ddos": -0.2667
+          },
+          "metric": "H1_aux_C3_vs_C2",
+          "p_one_sided": 0.000977,
+          "permutations": 1024,
+          "treat": "C3-soft"
+        },
+        "H2_T2_analogue": {
+          "ci95": null,
+          "control": "B1",
+          "direction": "greater",
+          "families": 2,
+          "family_mean_difference": -0.1676,
+          "family_means": {
+            "s01-phishing-mailbox": -0.2203,
+            "s08-lost-laptop": -0.1149
+          },
+          "geometric_mean_ratio": 0.8457,
+          "metric": "H2_T2_analogue",
+          "p_holm": 0.75,
+          "p_one_sided": 1.0,
+          "p_one_sided_vs_0.85": 0.75,
+          "permutations": 4,
+          "treat": "C1-soft"
+        },
+        "H3": {
+          "ci95": [
+            0.2456,
+            0.3332
+          ],
+          "control": "B1",
+          "direction": "greater",
+          "families": 10,
+          "family_mean_difference": 0.2901,
+          "family_means": {
+            "s01-phishing-mailbox": 0.1667,
+            "s02-ransomware-fileserver": 0.2269,
+            "s03-cloud-key-leak": 0.3492,
+            "s04-webshell": 0.3095,
+            "s05-insider-exfil": 0.3333,
+            "s06-malicious-dependency": 0.2381,
+            "s07-oauth-consent": 0.3333,
+            "s08-lost-laptop": 0.3333,
+            "s09-bec-payment": 0.3333,
+            "s10-ddos": 0.2778
+          },
+          "metric": "H3",
+          "p_holm": 0.002931,
+          "p_one_sided": 0.000977,
+          "permutations": 1024,
+          "treat": "C2"
+        },
+        "H3_aux_C3_vs_C1": {
+          "ci95": [
+            0.2805,
+            0.3555
+          ],
+          "control": "C1-soft",
+          "direction": "greater",
+          "families": 10,
+          "family_mean_difference": 0.318,
+          "family_means": {
+            "s01-phishing-mailbox": 0.25,
+            "s02-ransomware-fileserver": 0.3444,
+            "s03-cloud-key-leak": 0.3333,
+            "s04-webshell": 0.2917,
+            "s05-insider-exfil": 0.381,
+            "s06-malicious-dependency": 0.246,
+            "s07-oauth-consent": 0.3889,
+            "s08-lost-laptop": 0.3333,
+            "s09-bec-payment": 0.3333,
+            "s10-ddos": 0.2778
+          },
+          "metric": "H3_aux_C3_vs_C1",
+          "p_one_sided": 0.000977,
+          "permutations": 1024,
+          "treat": "C3-soft"
+        },
+        "hard_gate_cost_ttc": {
+          "ci95": [
+            0.0061,
+            1.6222
+          ],
+          "control": "C1-soft",
+          "direction": "greater",
+          "families": 10,
+          "family_mean_difference": 0.4897,
+          "family_means": {
+            "s01-phishing-mailbox": 0.0,
+            "s02-ransomware-fileserver": 4.8972,
+            "s03-cloud-key-leak": 0.0,
+            "s04-webshell": 0.0,
+            "s05-insider-exfil": 0.0,
+            "s06-malicious-dependency": 0.0,
+            "s07-oauth-consent": 0.0,
+            "s08-lost-laptop": 0.0,
+            "s09-bec-payment": 0.0,
+            "s10-ddos": 0.0
+          },
+          "metric": "hard_gate_cost_ttc",
+          "p_one_sided": 0.5,
+          "permutations": 1024,
+          "treat": "C1-hard"
+        }
+      }
+    }
+  ],
+  "reps": 5,
+  "runs": 900,
+  "sampled": false,
+  "tier": "T2",
+  "variants": 30
+}

@@ -1,0 +1,1758 @@
+{
+  "anchor_interval": 8,
+  "cells": [
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "hash_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "hash_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "hash_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "hash_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "range",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K1",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K1",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "chain_break",
+        "seq_gap"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 11,
+      "k": "K2",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "seq_gap"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 27,
+      "k": "K2",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "chain_break",
+        "seq_gap"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 11,
+      "k": "K2",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "seq_gap"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 27,
+      "k": "K2",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch",
+        "anchor_time_bound"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "range",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K2",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K2",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K2",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K2",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K2",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "chain_break",
+        "hash_mismatch",
+        "seq_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "hash_mismatch",
+        "seq_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "chain_break",
+        "hash_mismatch",
+        "seq_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "hash_mismatch",
+        "seq_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "range",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K3",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 10,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 26,
+      "k": "K3",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "chain_break",
+        "seq_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 12,
+      "k": "K4",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "seq_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 28,
+      "k": "K4",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch",
+        "chain_break",
+        "seq_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 12,
+      "k": "K4",
+      "localization": "off-by-1",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "chain_break",
+        "seq_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 28,
+      "k": "K4",
+      "localization": "off-by-1",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "range",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch",
+        "mac_missing"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 11,
+      "k": "K4",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch",
+        "mac_missing"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 27,
+      "k": "K4",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K4",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch",
+        "mac_missing"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 11,
+      "k": "K4",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch",
+        "mac_missing"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 27,
+      "k": "K4",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "evidence_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 3,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "evidence_mismatch"
+      ],
+      "column": "A0-N",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 25,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "evidence_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 3,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "evidence_mismatch"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 25,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "range",
+      "suspect_range": [
+        0,
+        7
+      ],
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 3,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 25,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K5",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 3,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 3
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 25,
+      "k": "K5",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 25
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A0-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K6",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": null,
+      "case": "-",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "n/a",
+      "expected_detect": null,
+      "first_bad_seq": null,
+      "k": "K7",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": null
+    },
+    {
+      "agree": null,
+      "case": "-",
+      "codes": [],
+      "column": "A0-H",
+      "detected": false,
+      "expected": "n/a",
+      "expected_detect": null,
+      "first_bad_seq": null,
+      "k": "K7",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": null
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K7",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_mismatch"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K7",
+      "localization": "range",
+      "suspect_range": [
+        0,
+        7
+      ],
+      "target_seq": 0
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A1-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 0,
+      "k": "K7",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K7",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "mac_mismatch"
+      ],
+      "column": "A2-M",
+      "detected": true,
+      "expected": "detect",
+      "expected_detect": true,
+      "first_bad_seq": 0,
+      "k": "K7",
+      "localization": "exact",
+      "suspect_range": null,
+      "target_seq": 0
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_time_bound"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "cond-bound",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "no-record-truth",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A0-H",
+      "detected": false,
+      "expected": "cond-bound",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_time_bound"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-bound",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "no-record-truth",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-bound",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K8",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A0-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_beyond_log"
+      ],
+      "column": "A0-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "no-record-truth",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A0-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-N",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [
+        "anchor_beyond_log"
+      ],
+      "column": "A1-H",
+      "detected": true,
+      "expected": "cond-anchor",
+      "expected_detect": true,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "no-record-truth",
+      "suspect_range": [
+        8,
+        15
+      ],
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-H",
+      "detected": false,
+      "expected": "cond-anchor",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A1-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-H",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    },
+    {
+      "agree": true,
+      "case": "early",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 10
+    },
+    {
+      "agree": true,
+      "case": "late",
+      "codes": [],
+      "column": "A2-M",
+      "detected": false,
+      "expected": "miss",
+      "expected_detect": false,
+      "first_bad_seq": null,
+      "k": "K9",
+      "localization": "n/a",
+      "suspect_range": null,
+      "target_seq": 26
+    }
+  ],
+  "cells_run": 110,
+  "disagreements": [],
+  "false_alarm_checks": [
+    {
+      "codes": [],
+      "method": "N",
+      "ok": true
+    },
+    {
+      "codes": [],
+      "method": "H",
+      "ok": true
+    },
+    {
+      "codes": [],
+      "method": "M",
+      "ok": true
+    }
+  ],
+  "false_alarm_rate": 0.0,
+  "format": "incman-custody-result/v0",
+  "localization": {
+    "detected_with_record_truth": 48,
+    "exact": 34,
+    "other": [
+      "off-by-1"
+    ],
+    "range_contains": 6
+  },
+  "log_records": 30,
+  "matrix_agreement": 1.0,
+  "seed": 11
+}

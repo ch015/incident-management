@@ -1,0 +1,13 @@
+{
+  "config": "experiments/rq4-exceptions.yaml",
+  "config_sha256": "772c763228cb352dd750a7e0eaf6ba61dbaa43b16c2b3a626506d537128fe9a9",
+  "elapsed_s": 110.5,
+  "experiment": "rq4-exceptions",
+  "git_commit": "d9a776e06e2b7db86de55f607278d942231feae0",
+  "git_dirty": false,
+  "incman_version": "0.2.0",
+  "platform": "macOS-26.5-arm64-arm-64bit",
+  "python": "3.12.13",
+  "sample": null,
+  "started_utc": "2026-11-30T00:38:16Z"
+}

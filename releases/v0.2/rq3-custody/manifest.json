@@ -1,0 +1,13 @@
+{
+  "config": "experiments/rq3-custody.yaml",
+  "config_sha256": "f8ee397d860299bf5f78c40760b6991fefc5c28c16429634f0a1450674a7e0e2",
+  "elapsed_s": 3.59,
+  "experiment": "rq3-custody",
+  "git_commit": "d9a776e06e2b7db86de55f607278d942231feae0",
+  "git_dirty": false,
+  "incman_version": "0.2.0",
+  "platform": "macOS-26.5-arm64-arm-64bit",
+  "python": "3.12.13",
+  "sample": null,
+  "started_utc": "2026-11-30T00:40:07Z"
+}
