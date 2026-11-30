@@ -31,9 +31,11 @@ def test_experiment_sample_prints_an_estimate(tmp_path, capsys):
     assert (tmp_path / "manifest.json").exists()
 
 
-def test_experiment_overtime_is_an_error(tmp_path, capsys):
+def test_experiment_overtime_stops_with_partial_results(tmp_path, capsys):
+    """Changed in the v0.2 review (V-m1): partial results and exit 1 instead of an error."""
     rc = main(["experiment", "run", str(ROOT / "experiments" / "t2-main.yaml"), "--out", str(tmp_path), "--root", str(ROOT), "--max-minutes", "0"])
-    assert rc == 2 and "over 0" in capsys.readouterr().err
+    assert rc == 1 and "stopped: time cap" in capsys.readouterr().out
+    assert "Incomplete" in (tmp_path / "report.md").read_text(encoding="utf-8")
 
 
 def test_custody_matrix_command(tmp_path, capsys):

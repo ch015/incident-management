@@ -189,12 +189,24 @@ def sweep(
     seed: str,
     base: ExceptionParams | None = None,
     sesoi: float = 0.5,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
-    """Grid over approver delay x manual check period; H5 per grid point (§2.1)."""
+    """Grid over approver delay x manual check period; H5 per grid point (§2.1).
+
+    ``deadline`` is a ``time.perf_counter()`` value; the sweep stops before the
+    next grid point once it has passed and reports ``stopped``.
+    """
+    import time
+
     base = base or ExceptionParams()
     points = []
+    stopped = None
+    planned = len(approver_days) * len(check_days)
     for a in approver_days:
         for c in check_days:
+            if deadline is not None and time.perf_counter() > deadline:
+                stopped = f"time cap: {len(points)} of {planned} grid points done"
+                break
             params = ExceptionParams(**{**base.__dict__, "approver_days": a, "check_days": c})
             per = {cond: [] for cond in CONDITIONS}
             for k in range(reps):
@@ -224,10 +236,14 @@ def sweep(
                     "h5_holds_at_point": ci is not None and ci[0] >= sesoi,
                 }
             )
+        if stopped:
+            break
     return {
         "population_exceptions": len(population),
         "grid": points,
-        "h5_holds_everywhere": all(p["h5_holds_at_point"] for p in points),
+        "grid_points_planned": planned,
+        "stopped": stopped,
+        "h5_holds_everywhere": bool(points) and not stopped and all(p["h5_holds_at_point"] for p in points),
         "sesoi_reduction": sesoi,
     }
 

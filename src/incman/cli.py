@@ -196,20 +196,24 @@ def cmd_experiment(args: argparse.Namespace) -> int:
     root = Path(args.root)
     result = run(Path(args.config), Path(args.out), root=root, sample=args.sample, max_minutes=args.max_minutes, allow_real_llm=args.allow_real_llm)
     m = result["manifest"]
+    summary = result["summary"]
     print(f"experiment {m['experiment']}: done in {m['elapsed_s']} s (python {m['python']})")
-    if "runs" in result:
-        print(f"runs: {result['runs']} of {result['planned_runs']} planned")
-        budget = result["summary"].get("budget")
-        if budget:
-            print(f"llm: provider {result['summary']['provider']}, model {result['summary']['model']}, real model results: {result['summary']['real_model_results']}")
-            print(f"llm calls {budget['calls']}, tokens in/out {budget['input_tokens']}/{budget['output_tokens']}, cost at configured prices ${budget['cost_usd_at_configured_prices']}")
-            if result["summary"].get("stopped"):
-                print(f"stopped: {result['summary']['stopped']}")
-        if args.sample is not None and result["runs"]:
-            est = result["elapsed_s"] / result["runs"] * result["planned_runs"]
-            print(f"estimated full run: {est:.0f} s ({est / 60:.1f} min)")
-    print(f"wrote {args.out}/summary.json, report.md, manifest.json")
-    return 0
+    print(f"runs: {result['runs']} of {result['planned_runs']} planned")
+    budget = summary.get("budget")
+    if budget:
+        print(f"llm: provider {summary['provider']}, model {summary['model']}, real model results: {summary['real_model_results']}")
+        print(f"llm calls {budget['calls']}, tokens in/out {budget['input_tokens']}/{budget['output_tokens']}, cost at configured prices ${budget['cost_usd_at_configured_prices']}")
+    if "matrix_agreement" in summary:
+        print(f"custody matrix agreement {summary['matrix_agreement']}, false alarm rate {summary['false_alarm_rate']}")
+        for d in summary["disagreements"]:
+            print(f"  DISAGREE {d['k']} {d['column']} {d['case']}: expected {d['expected']}, detected={d['detected']}")
+    if summary.get("stopped"):
+        print(f"stopped: {summary['stopped']}")
+    if args.sample is not None and result["runs"]:
+        est = result["elapsed_s"] / result["runs"] * result["planned_runs"]
+        print(f"estimated full run: {est:.0f} s ({est / 60:.1f} min)")
+    print(f"wrote {', '.join(result['files'] + ['manifest.json'])} in {args.out}")
+    return 0 if result["ok"] else 1
 
 
 def cmd_scenario(args: argparse.Namespace) -> int:

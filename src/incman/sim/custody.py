@@ -209,8 +209,12 @@ def run_cell(base: dict[str, Any], tmp: Path, k: str, column: str, case: str, ex
     )
 
 
-def run_matrix(matrix_path: Path, out: Path, seed: int = 11) -> dict[str, Any]:
+def run_matrix(matrix_path: Path, out: Path, seed: int = 11, *, limit: int | None = None, deadline: float | None = None) -> dict[str, Any]:
+    """``limit`` runs only the first N sub-cells (sample mode); ``deadline`` is a
+    ``time.perf_counter()`` value after which no further sub-cell starts."""
     matrix = load_matrix(matrix_path)
+    stopped = None
+    planned = 0
     out.mkdir(parents=True, exist_ok=True)
     cells: list[CellResult] = []
     started = time.perf_counter()
@@ -238,6 +242,12 @@ def run_matrix(matrix_path: Path, out: Path, seed: int = 11) -> dict[str, Any]:
                     cells.append(CellResult(k, column, "-", value, None, False, None, [], None, None, None, "n/a"))
                     continue
                 for case in cases:
+                    planned += 1
+                    if limit is not None and sum(c.agree is not None for c in cells) >= limit:
+                        continue
+                    if deadline is not None and time.perf_counter() > deadline:
+                        stopped = stopped or f"time cap: stopped after {sum(c.agree is not None for c in cells)} sub-cells"
+                        continue
                     b = forged if k == "K6" else base
                     cells.append(run_cell(b, tmp, k, column, case, value))
     elapsed = time.perf_counter() - started
@@ -250,7 +260,10 @@ def run_matrix(matrix_path: Path, out: Path, seed: int = 11) -> dict[str, Any]:
         "log_records": N_RECORDS,
         "anchor_interval": INTERVAL,
         "cells_run": len(scored),
-        "matrix_agreement": round(sum(c.agree for c in scored) / len(scored), 4),
+        "cells_planned": planned,
+        "stopped": stopped,
+        "sampled": limit is not None,
+        "matrix_agreement": round(sum(c.agree for c in scored) / len(scored), 4) if scored else None,
         "disagreements": [asdict(c) for c in scored if not c.agree],
         "localization": {
             "detected_with_record_truth": len(with_truth),
@@ -280,6 +293,7 @@ def render_markdown(result: dict[str, Any], matrix: dict[str, dict[str, str]]) -
         f"Matrix Agreement: **{result['matrix_agreement']}** over {result['cells_run']} sub-cells. "
         f"False Alarm Rate on untampered logs: {result['false_alarm_rate']}.",
         "",
+        *([f"**Incomplete:** {result['cells_run']} of {result['cells_planned']} sub-cells ({result['stopped'] or 'sample'}).", ""] if result["stopped"] or result["sampled"] else []),
         "Each cell shows observed detection for the change before the last anchor / after it "
         "(K8: forged times outside / inside the anchor bounds). `!` marks a disagreement with the expectation.",
         "",

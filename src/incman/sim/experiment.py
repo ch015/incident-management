@@ -12,9 +12,12 @@ Config kinds:
 
 Outputs are deterministic for a config (byte-identical ``runs.jsonl``,
 ``summary.json``, ``report.md``); wall-clock facts go to ``manifest.json``
-only. ``--sample N`` runs the first N work items and prints an estimate for
-the full run; ``--max-minutes`` stops a run that exceeds the cap (30 by
-default, the project's limit for long runs).
+only. ``--sample N`` runs a sample and prints an estimate for the full run:
+the first N work items (T2, T3a), the first N sub-cells (custody), or N
+replications per grid point (exceptions). ``--max-minutes`` (30 by default,
+the project's limit for long runs) is checked before each work item, sub-cell
+or grid point; when it is passed the runner stops, writes what it has with a
+``stopped`` reason, and the CLI exits with 1.
 """
 
 from __future__ import annotations
@@ -52,10 +55,6 @@ FORMAT = "incman-experiment/v0"
 
 
 class ExperimentError(ValueError):
-    pass
-
-
-class Overtime(RuntimeError):
     pass
 
 
@@ -116,14 +115,16 @@ def run_t2_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | 
         work = work[:sample]
     started = time.perf_counter()
     rows = []
+    stopped = None
     for n, (point, t, v, cond, k) in enumerate(work, start=1):
+        if (time.perf_counter() - started) > max_minutes * 60 and rows:
+            stopped = f"time cap: stopped after {len(rows)} of {len(work)} runs (over {max_minutes} minutes)"
+            break
         params = T2Params.from_dict({**base, **point})
         rec = run_t2(v, cond, k, t.playbook, params)
         score = score_run(v, cond, CONDITIONS[cond]["timeline"] == "manual", rec.events, rec.trace, t.matchers, t.signal_matchers)
         score.update({"rep": k, "point": point, "events": len(rec.events), "log_head": rec.events[-1].hash})
         rows.append(score)
-        if (time.perf_counter() - started) > max_minutes * 60:
-            raise Overtime(f"stopped after {n} of {len(work)} runs: over {max_minutes} minutes")
     elapsed = time.perf_counter() - started
     out.mkdir(parents=True, exist_ok=True)
     with (out / "runs.jsonl").open("w", encoding="utf-8") as fh:
@@ -135,6 +136,7 @@ def run_t2_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | 
         "runs": len(rows),
         "planned_runs": total,
         "sampled": sample is not None,
+        "stopped": stopped,
         "conditions": conditions,
         "reps": reps,
         "variants": len(variants),
@@ -147,7 +149,7 @@ def run_t2_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | 
             summary["points"].append({"params": point, **_summarise(prow, conditions, variants)})
     (out / "summary.json").write_text(_dump(summary), encoding="utf-8")
     (out / "report.md").write_text(_t2_report(cfg, summary), encoding="utf-8")
-    return {"elapsed_s": elapsed, "runs": len(rows), "planned_runs": total, "summary": summary}
+    return {"elapsed_s": elapsed, "runs": len(rows), "planned_runs": total, "summary": summary, "files": ["runs.jsonl", "summary.json", "report.md"], "ok": stopped is None}
 
 
 METRICS_BINARY = {
@@ -269,6 +271,7 @@ def _t2_report(cfg: dict[str, Any], summary: dict[str, Any]) -> str:
         "",
         *intro,
         "",
+        *([f"**Incomplete:** {summary['stopped']}.", ""] if summary.get("stopped") else []),
         f"Runs: {summary['runs']} of {summary['planned_runs']} planned ({'sample' if summary['sampled'] else 'full'}); "
         f"variants: {summary['variants']} from {len(summary['families'])} families; k = {summary['reps']}.",
         "",
@@ -348,6 +351,9 @@ def run_t3a_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int |
     rows = []
     stopped = None
     for t, v, cond, k in work:
+        if (time.perf_counter() - started) > max_minutes * 60 and rows:
+            stopped = f"time cap: stopped after {len(rows)} of {len(work)} runs (over {max_minutes} minutes)"
+            break
         try:
             rec = run_llm(v, cond, k, t.playbook, t.matchers, provider, model=cfg["model"], max_turns=int(cfg.get("max_turns", 40)), root=root)
         except BudgetExceeded as exc:
@@ -356,8 +362,6 @@ def run_t3a_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int |
         score = score_run(v, cond, CONDITIONS[cond]["timeline"] == "manual", rec.events, rec.trace, t.matchers, t.signal_matchers)
         score.update({"rep": k, "point": {}, "turns": rec.turns, "events": len(rec.events), "log_head": rec.events[-1].hash})
         rows.append(score)
-        if (time.perf_counter() - started) > max_minutes * 60:
-            raise Overtime(f"stopped after {len(rows)} runs: over {max_minutes} minutes")
     out.mkdir(parents=True, exist_ok=True)
     with (out / "runs.jsonl").open("w", encoding="utf-8") as fh:
         for r in rows:
@@ -383,15 +387,17 @@ def run_t3a_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int |
     }
     (out / "summary.json").write_text(_dump(summary), encoding="utf-8")
     (out / "report.md").write_text(_t2_report(cfg, summary), encoding="utf-8")
-    return {"elapsed_s": time.perf_counter() - started, "runs": len(rows), "planned_runs": total, "summary": summary}
+    return {"elapsed_s": time.perf_counter() - started, "runs": len(rows), "planned_runs": total, "summary": summary, "files": ["runs.jsonl", "summary.json", "report.md"], "ok": stopped is None}
 
 
 # -- exceptions and custody -------------------------------------------------------
-def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | None) -> dict[str, Any]:
+def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | None, max_minutes: float) -> dict[str, Any]:
+    """``--sample N`` here means N replications per grid point (at least 2), not N work items."""
     from .scenario import generate_all
 
     pop = [{**x, "id": f"{v.id}/{x['id']}"} for v in generate_all(root) for x in v.exceptions]
-    reps = int(cfg.get("reps", 50)) if sample is None else min(int(cfg.get("reps", 50)), max(2, sample))
+    full_reps = int(cfg.get("reps", 50))
+    reps = full_reps if sample is None else min(full_reps, max(2, sample))
     started = time.perf_counter()
     res = sweep(
         pop,
@@ -401,6 +407,7 @@ def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample
         seed=cfg.get("seed", "rq4"),
         base=ExceptionParams(**(cfg.get("params") or {})),
         sesoi=cfg.get("sesoi_reduction", 0.5),
+        deadline=started + max_minutes * 60,
     )
     elapsed = time.perf_counter() - started
     for p in res["grid"]:
@@ -417,6 +424,7 @@ def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample
         "Mechanical T2 result inside the swept ranges only (DESIGN.md §2.1 H5, §7.1). Population: "
         f"{res['population_exceptions']} exception requests from the scenario variants; {reps} replications per grid point; 365-day window.",
         "",
+        *([f"**Incomplete:** {res['stopped']}.", ""] if res["stopped"] else []),
         "| approver delay (days, median) | manual check period (days) | Overdue Exposure E0 | E1 | E2 | uncontrolled E2 | E1 reduction vs E0 (median) | 95% bootstrap CI | H5 at point |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
@@ -429,7 +437,15 @@ def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample
         )
     lines += ["", f"H5 (E1 at least {int(100 * res['sesoi_reduction'])}% below E0 at every grid point, CI lower bound): **{'holds' if res['h5_holds_everywhere'] else 'does not hold'}** in this T2 model.", ""]
     (out / "report.md").write_text("\n".join(lines), encoding="utf-8")
-    return {"elapsed_s": elapsed, "summary": res}
+    n_points = len(cfg["sweep"]["approver_days"]) * len(cfg["sweep"]["check_days"])
+    return {
+        "elapsed_s": elapsed,
+        "summary": res,
+        "runs": len(res["grid"]) * reps * 3,
+        "planned_runs": n_points * full_reps * 3,
+        "files": ["summary.json", "report.md"],
+        "ok": res["stopped"] is None,
+    }
 
 
 def run(config_path: Path, out: Path, *, root: Path, sample: int | None = None, max_minutes: float = 30.0, allow_real_llm: bool = False) -> dict[str, Any]:
@@ -440,10 +456,18 @@ def run(config_path: Path, out: Path, *, root: Path, sample: int | None = None, 
     elif cfg["kind"] == "t3a":
         result = run_t3a_experiment(cfg, root, out, sample, max_minutes, allow_real_llm)
     elif cfg["kind"] == "exceptions":
-        result = run_exceptions_experiment(cfg, root, out, sample)
+        result = run_exceptions_experiment(cfg, root, out, sample, max_minutes)
     else:
-        r = run_matrix(root / cfg.get("matrix", "specs/custody/matrix.yaml"), out, seed=int(cfg.get("seed", 11)))
-        result = {"elapsed_s": r.pop("elapsed_s"), "summary": r}
+        started = time.perf_counter()
+        r = run_matrix(root / cfg.get("matrix", "specs/custody/matrix.yaml"), out, seed=int(cfg.get("seed", 11)), limit=sample, deadline=started + max_minutes * 60)
+        result = {
+            "elapsed_s": r.pop("elapsed_s"),
+            "summary": r,
+            "runs": r["cells_run"],
+            "planned_runs": r["cells_planned"],
+            "files": ["custody-matrix.json", "custody-matrix.md"],
+            "ok": r["stopped"] is None and r["matrix_agreement"] == 1.0 and r["false_alarm_rate"] == 0,
+        }
     manifest = {
         "experiment": cfg["name"],
         "config": str(config_path),
@@ -484,4 +508,4 @@ def _git_dirty(root: Path) -> bool | None:
     return bool(out.stdout.strip()) if out.returncode == 0 else None
 
 
-__all__ = ["run", "load_config", "ExperimentError", "Overtime", "asdict", "statistics"]
+__all__ = ["run", "load_config", "ExperimentError", "asdict", "statistics"]
