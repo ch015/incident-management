@@ -1,0 +1,6 @@
+# RQ3 / H4 (DESIGN.md §5.5): every cell of the expected detection matrix.
+format: incman-experiment/v0
+kind: custody
+name: rq3-custody
+matrix: specs/custody/matrix.yaml
+seed: 11

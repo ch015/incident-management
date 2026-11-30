@@ -1,0 +1,9 @@
+# T2 main run (DESIGN.md §7.1, §7.2): all six conditions on the public test
+# split, default responder parameters (all assumptions, see src/incman/sim/t2.py).
+format: incman-experiment/v0
+kind: t2
+name: t2-main
+split: test
+conditions: [B0, B1, C1-soft, C1-hard, C2, C3-soft]
+reps: 5
+params: {}

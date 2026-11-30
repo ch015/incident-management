@@ -190,6 +190,42 @@ def cmd_custody_matrix(args: argparse.Namespace) -> int:
     return 0 if result["matrix_agreement"] == 1.0 and result["false_alarm_rate"] == 0 else 1
 
 
+def cmd_experiment(args: argparse.Namespace) -> int:
+    from .sim.experiment import run
+
+    root = Path(args.root)
+    result = run(Path(args.config), Path(args.out), root=root, sample=args.sample, max_minutes=args.max_minutes)
+    m = result["manifest"]
+    print(f"experiment {m['experiment']}: done in {m['elapsed_s']} s (python {m['python']})")
+    if "runs" in result:
+        print(f"runs: {result['runs']} of {result['planned_runs']} planned")
+        if args.sample is not None and result["runs"]:
+            est = result["elapsed_s"] / result["runs"] * result["planned_runs"]
+            print(f"estimated full run: {est:.0f} s ({est / 60:.1f} min)")
+    print(f"wrote {args.out}/summary.json, report.md, manifest.json")
+    return 0
+
+
+def cmd_scenario(args: argparse.Namespace) -> int:
+    from .sim.scenario import generate_all, split_listing
+
+    variants = generate_all(Path(args.root), Path(args.out))
+    for split in ("dev", "test"):
+        listing = split_listing(variants, split)
+        committed = Path(args.root) / "specs" / "splits" / f"{split}.txt"
+        same = committed.exists() and committed.read_text(encoding="utf-8") == listing
+        print(f"{split}: {sum(v.split == split for v in variants)} variants; matches specs/splits/{split}.txt: {'yes' if same else 'NO'}")
+    print(f"wrote {len(variants)} variant files under {args.out}")
+    return 0
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    from .playbook.render import render
+
+    print(render(load_playbook(args.file), args.format), end="")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="incman", description="Research incident-management engine (v0.2).")
     parser.add_argument("--version", action="version", version=f"incman {__version__}")
@@ -257,6 +293,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--shift-ms", type=int, default=0, help="time shift for mode timeshift")
     p.add_argument("--mac-key-file", help=key_help + "; used by timeshift to re-sign as the writer")
     p.set_defaults(func=cmd_tamper)
+
+    p = sub.add_parser("experiment", help="run an experiment config (T2 responder, RQ4 exceptions, RQ3 custody)")
+    p.add_argument("action", choices=("run",))
+    p.add_argument("config")
+    p.add_argument("--out", required=True)
+    p.add_argument("--root", default=".", help="repository root holding specs/ (default: .)")
+    p.add_argument("--sample", type=int, help="run only the first N work items and estimate the full run time")
+    p.add_argument("--max-minutes", type=float, default=30.0, help="stop if the run takes longer (default: 30)")
+    p.set_defaults(func=cmd_experiment)
+
+    p = sub.add_parser("scenario", help="generate the public scenario variants")
+    p.add_argument("action", choices=("generate",))
+    p.add_argument("--out", default="data/scenarios")
+    p.add_argument("--root", default=".")
+    p.set_defaults(func=cmd_scenario)
+
+    p = sub.add_parser("render", help="render a playbook as narrative (B0), checklist (B1/C2) or structured (C1/C3)")
+    p.add_argument("file")
+    p.add_argument("--format", choices=("narrative", "checklist", "structured"), required=True)
+    p.set_defaults(func=cmd_render)
 
     p = sub.add_parser("custody-matrix", help="RQ3: run every cell of the expected detection matrix on synthetic logs")
     p.add_argument("--matrix", default="specs/custody/matrix.yaml")

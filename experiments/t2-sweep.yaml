@@ -1,0 +1,16 @@
+# T2 parameter sweep: how the mechanical effects move with the assumed values.
+# p_forget/p_heed drive the gate effect on omissions; log_drop/log_delay_median
+# drive the manual-vs-automatic timeline effect (H3); team_size the graph effect.
+format: incman-experiment/v0
+kind: t2
+name: t2-sweep
+split: test
+conditions: [B1, C1-soft, C1-hard, C2]
+reps: 3
+params: {}
+sweep:
+  p_forget: [0.05, 0.2]
+  p_heed: [0.5, 0.9]
+  log_drop: [0.0, 0.4]
+  log_delay_median: [5.0, 60.0]
+  team_size: [1, 3]
