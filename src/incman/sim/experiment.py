@@ -455,6 +455,7 @@ def run(config_path: Path, out: Path, *, root: Path, sample: int | None = None, 
         "elapsed_s": round(result["elapsed_s"], 2),
         "sample": sample,
         "git_commit": _git_commit(root),
+        "git_dirty": _git_dirty(root),
     }
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(_dump(manifest), encoding="utf-8")
@@ -470,6 +471,17 @@ def _git_commit(root: Path) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() or None if out.returncode == 0 else None
+
+
+def _git_dirty(root: Path) -> bool | None:
+    """True when tracked files differ from the commit (results then do not match ``git_commit`` exactly)."""
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root, capture_output=True, text=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return bool(out.stdout.strip()) if out.returncode == 0 else None
 
 
 __all__ = ["run", "load_config", "ExperimentError", "Overtime", "asdict", "statistics"]

@@ -3,6 +3,7 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,6 +35,19 @@ jobs:
           for f in events.jsonl timeline.json timeline.md timeline-summary.md anchors.jsonl summary.json; do
             cmp "$RUNNER_TEMP/demo-a/$f" "$RUNNER_TEMP/demo-b/$f"
           done
+      - name: Experiments (offline, small) are byte-identical across processes
+        run: |
+          for d in a b; do
+            uv run incman experiment run experiments/t2-main.yaml --out "$RUNNER_TEMP/t2-$d"
+            uv run incman experiment run experiments/t3a-pilot.yaml --out "$RUNNER_TEMP/t3a-$d"
+            uv run incman experiment run experiments/rq3-custody.yaml --out "$RUNNER_TEMP/rq3-$d"
+          done
+          for f in runs.jsonl summary.json report.md; do
+            cmp "$RUNNER_TEMP/t2-a/$f" "$RUNNER_TEMP/t2-b/$f"
+            cmp "$RUNNER_TEMP/t3a-a/$f" "$RUNNER_TEMP/t3a-b/$f"
+          done
+          cmp "$RUNNER_TEMP/rq3-a/custody-matrix.json" "$RUNNER_TEMP/rq3-b/custody-matrix.json"
+          uv run incman experiment run experiments/rq4-exceptions.yaml --out "$RUNNER_TEMP/rq4" --sample 3
 
   reference-vectors:
     # Network step kept apart from the test job: downloads RFC 8785 reference
@@ -50,3 +64,27 @@ jobs:
       - run: uv sync --locked
       - run: uv run python scripts/fetch_jcs_vectors.py --timeout 30
       - run: uv run pytest tests/test_jcs_reference.py
+
+  full-experiments:
+    # Manual only: every v0.2 experiment at full size (no secrets, no network
+    # beyond package install; about 3 minutes on a laptop). Results are uploaded
+    # as a workflow artifact.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: |
+          for e in t2-main t2-sweep rq4-exceptions rq3-custody t3a-pilot; do
+            uv run incman experiment run "experiments/$e.yaml" --out "results/v0.2/$e"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: v0.2-results
+          path: results/v0.2

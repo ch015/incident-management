@@ -1,7 +1,7 @@
 [project]
 name = "incman"
-version = "0.1.0"
-description = "Research incident-management engine: append-only hash-chained event log, playbook gates, and an automatic timeline"
+version = "0.2.0"
+description = "Research incident-management engine: hash-chained event log, playbook gates, automatic timeline, and synthetic experiments (T2 simulation, custody matrix, exception enforcement)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
