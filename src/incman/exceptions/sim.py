@@ -37,7 +37,6 @@ from typing import Any
 from ..core.clock import VirtualClock
 from ..core.seeds import component_rng
 from ..core.store import EventStore
-from ..scoring.stats import bootstrap_ci
 from .registry import Registry, scan
 
 DAY = 86_400_000
@@ -216,8 +215,11 @@ def sweep(
                     per[cond].append(m)
             e0 = [m["overdue_exposure_days"] for m in per["E0"]]
             e1 = [m["overdue_exposure_days"] for m in per["E1"]]
-            reduction = [1 - (b / a_) if a_ > 0 else 0.0 for a_, b in zip(e0, e1)]
-            ci = bootstrap_ci(reduction, seed=hash_seed(f"{seed}/boot/{a}/{c}"))
+            # H5 estimator (DESIGN §2.1, review V-m6): reduction of the median Overdue
+            # Exposure, 1 - median(E1) / median(E0); CI by a paired bootstrap over
+            # replications (E0 and E1 of one replication share their draws).
+            point_est = _median_reduction(e0, e1)
+            ci = _paired_bootstrap_ci(e0, e1, seed=hash_seed(f"{seed}/boot/{a}/{c}"))
             summary = {}
             for cond in CONDITIONS:
                 ms = per[cond]
@@ -231,7 +233,8 @@ def sweep(
                     "check_days": c,
                     "reps": reps,
                     "median_by_condition": summary,
-                    "e1_vs_e0_reduction_median": statistics.median(reduction),
+                    "estimator": "1 - median(E1) / median(E0)",
+                    "e1_vs_e0_reduction_median": point_est,
                     "e1_vs_e0_reduction_ci95": ci,
                     "h5_holds_at_point": ci is not None and ci[0] >= sesoi,
                 }
@@ -246,6 +249,26 @@ def sweep(
         "h5_holds_everywhere": bool(points) and not stopped and all(p["h5_holds_at_point"] for p in points),
         "sesoi_reduction": sesoi,
     }
+
+
+def _median_reduction(e0: list[float], e1: list[float]) -> float:
+    m0 = statistics.median(e0)
+    return 0.0 if m0 <= 0 else 1 - statistics.median(e1) / m0
+
+
+def _paired_bootstrap_ci(e0: list[float], e1: list[float], seed: int, reps: int = 2000) -> list[float] | None:
+    import random
+
+    if len(e0) < 2:
+        return None
+    rng = random.Random(seed)
+    n = len(e0)
+    boots = []
+    for _ in range(reps):
+        idx = [rng.randrange(n) for _ in range(n)]
+        boots.append(_median_reduction([e0[i] for i in idx], [e1[i] for i in idx]))
+    boots.sort()
+    return [float(boots[int(0.025 * reps)]), float(boots[int(0.975 * reps) - 1])]
 
 
 def hash_seed(text: str) -> int:
