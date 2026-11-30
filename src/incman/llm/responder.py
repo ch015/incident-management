@@ -178,6 +178,9 @@ def run_llm(
         messages.append({"role": "assistant", "content": response["content"]})
         uses = [b for b in response["content"] if b.get("type") == "tool_use"]
         if not uses:
+            if response.get("stop_reason") == "end_turn":
+                ended_by = "responder_stopped"  # the responder ended without closing the case
+                break
             messages.append({"role": "user", "content": "Use a tool to act, or close the case."})
             continue
         results = []

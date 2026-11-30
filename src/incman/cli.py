@@ -232,6 +232,59 @@ def cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tabletop(args: argparse.Namespace) -> int:
+    from .human.tabletop import run_session
+
+    result = run_session(
+        Path(args.root),
+        family=args.family,
+        variant_index=args.variant,
+        condition=args.condition,
+        participant=args.participant,
+        consent_recorded=args.consent_recorded,
+        out=Path(args.out),
+    )
+    s = result["score"]
+    print(f"session saved in {args.out}: ended by {result['session']['ended_by']}, {result['session']['turns']} commands")
+    print(f"omission rate {s['omission_rate']:.2f}, critical omission run {s['critical_omission_run']}, timeline recall {s['timeline']['recall']}")
+    return 0
+
+
+def cmd_quality(args: argparse.Namespace) -> int:
+    import csv
+
+    import yaml
+
+    from .scoring import quality
+
+    if args.action == "agreement":
+        a, b = (yaml.safe_load(Path(f).read_text(encoding="utf-8")) for f in args.files)
+        a, b = a.get("truth", a), b.get("truth", b)
+        print(json.dumps(quality.truth_agreement(a, b), indent=2, sort_keys=True))
+    elif args.action == "sheet":
+        from .core.store import EventStore  # noqa: F401  (events come from JSON Lines)
+        from .scoring.matchers import match_steps
+        from .sim.scenario import load_all
+
+        templates = {t.family: t for t in load_all(Path(args.root))}
+        items = []
+        for d in args.files:
+            meta = json.loads((Path(d) / "session.json").read_text(encoding="utf-8"))
+            t = templates[meta["family"]]
+            for line in (Path(d) / "events.jsonl").read_text(encoding="utf-8").splitlines():
+                body = json.loads(line)
+                if body["type"] == "action_recorded":
+                    text = body["payload"]["text"]
+                    items.append({"condition": meta["condition"], "family": meta["family"], "text": text, "matcher_steps": match_steps(text, t.matchers)})
+        Path(args.out).write_text(quality.judging_sheet(items), encoding="utf-8")
+        print(f"wrote {len(items)} items to {args.out}; two judges fill judge_1 and judge_2 independently (docs/human-study/judging-guide.md)")
+    else:
+        with Path(args.files[0]).open(encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        print(json.dumps(quality.matcher_accuracy(rows), indent=2, sort_keys=True))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="incman", description="Research incident-management engine (v0.2).")
     parser.add_argument("--version", action="version", version=f"incman {__version__}")
@@ -321,6 +374,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--format", choices=("narrative", "checklist", "structured"), required=True)
     p.set_defaults(func=cmd_render)
 
+    p = sub.add_parser("tabletop", help="T3b collection tool: one interactive session for a consenting participant")
+    p.add_argument("--family", required=True)
+    p.add_argument("--variant", type=int, required=True)
+    p.add_argument("--condition", required=True, choices=sorted(("B0", "B1", "C1-soft", "C1-hard", "C2", "C3-soft")))
+    p.add_argument("--participant", required=True, help="pseudonymous code such as P01 (never a name)")
+    p.add_argument("--consent-recorded", action="store_true", help="confirm consent was recorded on the form beforehand")
+    p.add_argument("--out", required=True)
+    p.add_argument("--root", default=".")
+    p.set_defaults(func=cmd_tabletop)
+
+    p = sub.add_parser("quality", help="truth agreement and matcher judging tools (need people; see docs/human-study)")
+    p.add_argument("action", choices=("agreement", "sheet", "matcher-accuracy"))
+    p.add_argument("files", nargs="+", help="agreement: two truth YAML files; sheet: session dirs; matcher-accuracy: a filled sheet CSV")
+    p.add_argument("--out", default="judging-sheet.csv")
+    p.add_argument("--root", default=".")
+    p.set_defaults(func=cmd_quality)
+
     p = sub.add_parser("custody-matrix", help="RQ3: run every cell of the expected detection matrix on synthetic logs")
     p.add_argument("--matrix", default="specs/custody/matrix.yaml")
     p.add_argument("--out", default="results/custody")
@@ -333,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (CliError, PlaybookError, AnchorError, TamperError, StoreError, OSError, ValueError) as exc:
+    except (CliError, PlaybookError, AnchorError, TamperError, StoreError, OSError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:  # noqa: BLE001 - never let a crash look like exit 1 (FAILED)
