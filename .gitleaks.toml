@@ -1,0 +1,15 @@
+# gitleaks configuration: the default rules plus one narrow allowlist.
+#
+# Commit 6982132f9125b79badd9abe6c3966b9c085611a5 recorded the offline LLM fixture with a field
+# named "key" holding SHA-256 request hashes (64 hex characters). The generic
+# API-key rule reads them as secrets. They are hashes of public request JSON,
+# not credentials, and the field is now named "request_sha256". History is not
+# rewritten, so this allowlist covers that one file in that one commit only.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "LLM fixture request hashes in the commit that first added the fixture"
+condition = "AND"
+commits = ["6982132f9125b79badd9abe6c3966b9c085611a5"]
+paths = ['''^tests/fixtures/llm/t3a-scripted\.jsonl$''']

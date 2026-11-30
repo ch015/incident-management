@@ -52,7 +52,7 @@ class Provider(Protocol):
 
 
 class FixtureProvider:
-    """Replays ``{"key": ..., "response": ...}`` JSON Lines records."""
+    """Replays ``{"request_sha256": ..., "response": ...}`` JSON Lines records."""
 
     name = "fixture"
 
@@ -62,7 +62,7 @@ class FixtureProvider:
         for line in self.path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 rec = json.loads(line)
-                self.responses[rec["key"]] = rec["response"]
+                self.responses[rec["request_sha256"]] = rec["response"]
 
     def complete(self, request: dict[str, Any]) -> dict[str, Any]:
         key = request_key(request)
@@ -81,7 +81,7 @@ class RecordingProvider:
 
     def complete(self, request: dict[str, Any]) -> dict[str, Any]:
         response = self.inner.complete(request)
-        self.records.append({"key": request_key(request), "response": response})
+        self.records.append({"request_sha256": request_key(request), "response": response})
         return response
 
     def write(self, path: Path) -> None:
@@ -108,7 +108,7 @@ class CachingProvider:
             return json.loads(path.read_text(encoding="utf-8"))["response"]
         self.misses += 1
         response = self.inner.complete(request)
-        path.write_text(json.dumps({"key": key, "request": request, "response": response}, sort_keys=True, ensure_ascii=False), encoding="utf-8")
+        path.write_text(json.dumps({"request_sha256": key, "request": request, "response": response}, sort_keys=True, ensure_ascii=False), encoding="utf-8")
         return response
 
 
