@@ -170,7 +170,9 @@ def load_template(directory: Path, root: Path | None = None) -> Template:
         family=family,
         title=raw["title"],
         path=directory,
-        sha256=hashlib.sha256(raw_bytes + b"\x00" + (directory / "matchers.yaml").read_bytes()).hexdigest(),
+        sha256=hashlib.sha256(
+            raw_bytes + b"\x00" + (directory / "matchers.yaml").read_bytes() + b"\x00" + (root / "specs" / "matchers" / "phases.yaml").read_bytes()
+        ).hexdigest(),
         playbook=playbook,
         playbook_lock=lock,
         canary=raw["canary"],

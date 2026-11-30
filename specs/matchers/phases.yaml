@@ -1,0 +1,13 @@
+# Lifecycle phase matchers for free-text timeline entries (DESIGN.md §6.3).
+# Used only for text entries without a structured ref (people, LLMs). Part of
+# every scenario template hash, so changing it changes the split listings.
+# post_incident does not accept "recovery" (review V-m4: "started recovery"
+# matched both recovery and post_incident).
+format: incman-phase-matchers/v0
+phases:
+  detection: [[detect, alert], [received, first]]
+  triage: [[triage], [start, begin, began, move, moved, enter]]
+  containment: [[containment], [start, begin, began, move, moved, enter]]
+  eradication: [[contain, containment, eradication], [done, complete, declared, finished, eradication]]
+  recovery: [[recovery], [start, begin, began, move, moved, enter]]
+  post_incident: [[post-incident, post incident, review], [start, begin, began, done, complete, finished, enter]]

@@ -106,8 +106,7 @@ def _golden_log(small_playbook, manual: bool):
     at(95)
     eng.close(actor="r", summary="done")
     events = store.events("g")
-    trace = trace_from_log(events)
-    trace["t_a"] = T0
+    trace = trace_from_log(events, t_a=T0)
     return events, trace
 
 

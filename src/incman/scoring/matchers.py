@@ -10,17 +10,24 @@ of the scorer and is what the human judging sample checks (§6.8).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import Path
+
+import yaml
 
 Matcher = list[list[str]]
 
-PHASE_MATCHERS: dict[str, Matcher] = {
-    "triage": [["triage"], ["start", "begin", "began", "move", "moved", "enter"]],
-    "containment": [["containment"], ["start", "begin", "began", "move", "moved", "enter"]],
-    "eradication": [["contain", "containment", "eradication"], ["done", "complete", "declared", "finished", "eradication"]],
-    "recovery": [["recovery"], ["start", "begin", "began", "move", "moved", "enter"]],
-    "post_incident": [["post-incident", "post incident", "review", "recovery"], ["start", "begin", "began", "done", "complete", "finished", "enter"]],
-    "detection": [["detect", "alert"], ["received", "first"]],
-}
+PHASE_MATCHERS_PATH = Path(__file__).resolve().parents[3] / "specs" / "matchers" / "phases.yaml"
+
+
+def load_phase_matchers(path: Path = PHASE_MATCHERS_PATH) -> dict[str, Matcher]:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if data.get("format") != "incman-phase-matchers/v0":
+        raise ValueError(f"{path}: unknown phase matcher format")
+    return data["phases"]
+
+
+# Kept in specs/ with the other matchers and hashed into every template (review V-m4).
+PHASE_MATCHERS: dict[str, Matcher] = load_phase_matchers()
 
 
 def matches(matcher: Matcher, text: str) -> bool:
