@@ -315,6 +315,12 @@ def build_provider(cfg: dict[str, Any], root: Path, allow_real: bool):
     if missing:
         raise ExperimentError(f"budget needs {missing}")
     budget = Budget(**{k: b[k] for k in required})
+    if kind == "cache":
+        from ..llm.provider import CacheOnlyProvider
+
+        if not cfg.get("cache_dir"):
+            raise ExperimentError("provider cache needs cache_dir")
+        return BudgetedProvider(CacheOnlyProvider(root / cfg["cache_dir"]), budget), budget
     if kind == "fixture":
         inner = FixtureProvider(root / cfg["fixtures"])
     elif kind == "anthropic":
@@ -372,7 +378,7 @@ def run_t3a_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int |
         "tier": "T3a",
         "provider": cfg.get("provider", "fixture"),
         "model": cfg["model"],
-        "real_model_results": cfg.get("provider", "fixture") != "fixture",
+        "real_model_results": bool(provider.real),
         "system_prompt_sha256": prompt_sha,
         "runs": len(rows),
         "planned_runs": total,

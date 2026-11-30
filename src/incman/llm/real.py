@@ -25,6 +25,7 @@ ENABLE_ENV = "INCMAN_LLM_ENABLE"
 
 class AnthropicProvider:
     name = "anthropic"
+    real = True
 
     def __init__(self) -> None:
         if os.environ.get(ENABLE_ENV) != "1":

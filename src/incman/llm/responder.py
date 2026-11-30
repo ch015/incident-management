@@ -90,6 +90,10 @@ def tools_for(condition: str) -> list[dict[str, Any]]:
     return tools
 
 
+class _Deadline(Exception):
+    """A tool call would end after T_max; the run stops before recording it."""
+
+
 @dataclass
 class LlmRun:
     run_id: str
@@ -147,7 +151,11 @@ def run_llm(
         return out
 
     def spend(ms: int) -> None:
-        clock.advance_to(min(clock.now() + ms, deadline + 1))
+        """Advance time for a tool call; past T_max the call is not carried out (review V-m11)."""
+        if clock.now() + ms > deadline:
+            clock.advance_to(max(clock.now(), deadline))
+            raise _Deadline
+        clock.advance_to(clock.now() + ms)
 
     def step_time(step_id: str) -> int:
         st = playbook.step(step_id)
@@ -185,9 +193,14 @@ def run_llm(
             continue
         results = []
         closed = False
+        timed_out = False
         for b in uses:
             before = set(trace["steps"])
-            text = _execute(b["name"], b.get("input") or {}, engine, clock, playbook, matchers, ids, spend, step_time, trace)
+            try:
+                text = _execute(b["name"], b.get("input") or {}, engine, clock, playbook, matchers, ids, spend, step_time, trace)
+            except _Deadline:
+                timed_out = True
+                break
             collect_evidence(sorted(set(trace["steps"]) - before))
             news = deliver()
             if news:
@@ -200,6 +213,9 @@ def run_llm(
         messages.append({"role": "user", "content": results})
         if closed:
             ended_by = "closed"
+            break
+        if timed_out:
+            ended_by = "t_max"
             break
     events = store.events(case_id)
     store.close()
@@ -257,10 +273,11 @@ def _execute(name, args, engine: CaseEngine, clock, playbook, matchers, ids, spe
                 return "case closed"
             return f"{engine.state.gate} gate: open critical steps: {', '.join(res.unresolved)}."
         if name == "add_timeline_entry":
-            spend(2 * MINUTE)
             minute = int(args["minute"])
-            t = START_MS + minute * MINUTE
-            engine.add_manual_timeline_entry(str(args["text"]), actor=RESPONDER, event_time=max(0, min(t, clock.now())))
+            if minute < 0 or START_MS + minute * MINUTE > clock.now():
+                return f"error: minute must be between 0 and now ({_minute(clock.now())}) (review V-m12)"
+            spend(2 * MINUTE)
+            engine.add_manual_timeline_entry(str(args["text"]), actor=RESPONDER, event_time=START_MS + minute * MINUTE)
             return "timeline entry written"
         return f"error: tool {name!r} is not available in this condition"
     except (CaseError, KeyError, ValueError, TypeError) as exc:

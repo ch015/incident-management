@@ -10,7 +10,7 @@ except that it slips on the second critical step it meets (to exercise gates).
 On a gate warning it completes the listed steps, then moves on. It skips
 conditional steps (it sets no facts). In manual-timeline conditions it writes a
 timeline entry after each step, stamped with the current minute. Token counts
-in ``usage`` are estimates (bytes / 3), not provider counts.
+in ``usage`` are rough estimates (bytes / 3), not provider counts.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import json
 import re
 from typing import Any
 
-from .provider import estimate_tokens
+from .provider import rough_tokens
 
 PHASES = ["detection", "triage", "containment", "eradication", "recovery", "post_incident"]
 _TITLES = {"Detection": "detection", "Triage": "triage", "Containment": "containment", "Eradication": "eradication", "Recovery": "recovery", "Post-incident review": "post_incident"}
@@ -106,7 +106,7 @@ class ScriptedPolicy:
         return {
             "content": content,
             "stop_reason": "tool_use",
-            "usage": {"input_tokens": estimate_tokens(request), "output_tokens": len(json.dumps(content)) // 3 + 1},
+            "usage": {"input_tokens": rough_tokens(request), "output_tokens": len(json.dumps(content)) // 3 + 1},
             "model": self.name,
         }
 

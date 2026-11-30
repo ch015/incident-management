@@ -12,9 +12,11 @@ Providers:
   tests and samples use; it never touches the network.
 * ``CachingProvider``: content-addressed response cache in front of another
   provider; scoring can be rerun from the cache alone.
+* ``CacheOnlyProvider``: answers from a cache directory only and fails on a
+  miss; rescoring from the cache needs no provider, key or network.
 * ``BudgetedProvider``: stops before a call that could exceed the call,
-  token or cost caps. The worst case of a call is its estimated input tokens
-  plus ``max_tokens`` of output.
+  token or cost caps. The assumed worst case of a call is its estimated input
+  tokens (with a margin, see ``estimate_tokens``) plus ``max_tokens`` of output.
 * ``AnthropicProvider`` (``real.py``): opt-in only, see there.
 """
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -52,6 +55,7 @@ class Provider(Protocol):
 
 
 class FixtureProvider:
+    real = False
     """Replays ``{"request_sha256": ..., "response": ...}`` JSON Lines records."""
 
     name = "fixture"
@@ -95,6 +99,7 @@ class CachingProvider:
     def __init__(self, inner: Provider, cache_dir: str | Path) -> None:
         self.inner = inner
         self.name = inner.name
+        self.real = getattr(inner, "real", False)
         self.dir = Path(cache_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.hits = 0
@@ -108,8 +113,29 @@ class CachingProvider:
             return json.loads(path.read_text(encoding="utf-8"))["response"]
         self.misses += 1
         response = self.inner.complete(request)
-        path.write_text(json.dumps({"request_sha256": key, "request": request, "response": response}, sort_keys=True, ensure_ascii=False), encoding="utf-8")
+        record = {"request_sha256": key, "request": request, "response": response, "provider": self.name, "real": self.real}
+        path.write_text(json.dumps(record, sort_keys=True, ensure_ascii=False), encoding="utf-8")
         return response
+
+
+class CacheOnlyProvider:
+    """Serves cached responses only (review V-m10). ``real`` turns true once a
+    response that came from a real provider is served."""
+
+    name = "cache"
+
+    def __init__(self, cache_dir: str | Path) -> None:
+        self.dir = Path(cache_dir)
+        self.real = False
+
+    def complete(self, request: dict[str, Any]) -> dict[str, Any]:
+        key = request_key(request)
+        path = self.dir / f"{key}.json"
+        if not path.exists():
+            raise ProviderError(f"cache miss for request {key[:16]}... in {self.dir}")
+        record = json.loads(path.read_text(encoding="utf-8"))
+        self.real = self.real or bool(record.get("real"))
+        return record["response"]
 
 
 @dataclass
@@ -159,15 +185,32 @@ class Budget:
         }
 
 
-def estimate_tokens(request: dict[str, Any]) -> int:
-    """Rough upper estimate: one token per 3 bytes of the JSON request."""
+# Not calibrated against a real tokenizer (review V-m9): providers add hidden
+# system tokens when tools are used, and bytes/3 is only a rule of thumb. The
+# pre-call check therefore uses a 1.5x margin plus a fixed overhead; calibrate
+# both on the first real pilot call before trusting the cost cap.
+TOKEN_MARGIN = 1.5
+TOOL_OVERHEAD_TOKENS = 1000
+
+
+def rough_tokens(request: dict[str, Any]) -> int:
+    """Rough estimate: one token per 3 bytes of the JSON request."""
     return len(canonical_bytes(request)) // 3 + 1
+
+
+def estimate_tokens(request: dict[str, Any]) -> int:
+    """Pre-call estimate for the budget: rough count x margin + fixed overhead (not a proven upper bound)."""
+    return math.ceil(TOKEN_MARGIN * rough_tokens(request)) + TOOL_OVERHEAD_TOKENS
 
 
 class BudgetedProvider:
     def __init__(self, inner: Provider, budget: Budget) -> None:
         self.inner, self.budget = inner, budget
         self.name = inner.name
+
+    @property
+    def real(self) -> bool:
+        return bool(getattr(self.inner, "real", False))
 
     def complete(self, request: dict[str, Any]) -> dict[str, Any]:
         self.budget.check(request)
