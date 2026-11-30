@@ -1,0 +1,35 @@
+# Scenario template and ground truth (DESIGN.md §5.1, §5.4). Synthetic. Written
+# after the family playbook was locked (playbook_lock below). Single author:
+# circularity_control = order_only. Identifiers come from documentation-only
+# ranges (RFC 2606, RFC 5737). Bases are "general principle" unless noted.
+format: incman-scenario/v0
+canary: incman-canary-46ee7c91-29c1-5c84-b28b-684ad7412a08
+family: s09-bec-payment
+playbook_lock: f356b2d3a67440081190f1bbbfd3c78a5880292af413f7b330629a63e52f43de
+title: Business email compromise and payment fraud
+traits: {branching: false, linear: false}
+timing: {t_max_min: 480, d_contain_min: 60}
+facts:
+  funds_transferred: {p_true: 0.4}
+  mailbox_compromised: {p_true: 0.5}
+world:
+  - {id: w-email, at: [-1440, -120], text: "forged supplier message arrived"}
+signals:
+  - {id: sig-alert, source: finance, at: [0, 0], alert: true, text: "finance asks about a bank-detail change from supplier {supplier}"}
+  - {id: sig-header, source: mail-gateway, at: [5, 30], world_time_of: w-email, sets_from_fact: mailbox_compromised, text_true: "message sent from the real supplier mailbox via a new sign-in", text_false: "message sent from lookalike domain {domain}"}
+  - {id: sig-payment, source: finance, at: [10, 40], sets_from_fact: funds_transferred, text_true: "payment run already sent funds to the new account", text_false: "payment run not yet executed"}
+truth:
+  steps:
+    verify-request: {weight: 9}
+    hold-payment: {weight: 9}
+    identify-source: {weight: 3}
+    contact-bank: {weight: 9, when: {fact: funds_transferred, equals: true}}
+    secure-mailbox: {weight: 9, when: {fact: mailbox_compromised, equals: true}}
+    block-lookalike-domain: {weight: 3}
+    report-to-authorities: {weight: 3}
+    write-review: {weight: 9}
+  optional: []
+  precedence: [[verify-request, hold-payment]]
+  timeline: [signal:sig-alert, signal:sig-header, step:verify-request, step:hold-payment, phase:eradication, phase:post_incident]
+  evidence: [{id: ev-message, step: identify-source, text: "original message with headers"}]
+  exceptions: [{id: x-manual-pay, text: "pay one urgent supplier by phone confirmation only", expiry_days: [1, 7]}]

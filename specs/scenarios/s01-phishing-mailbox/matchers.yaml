@@ -1,0 +1,21 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  confirm-alert: [[confirm, verify, validate, true positive], [alert, forwarding rule, rule alert]]
+  scope-mailboxes: [[identify, scope, find, list], [mailbox, sign-in, signin]]
+  classify-severity: [[classify, severity, priorit]]
+  preserve-mail-logs: [[export, preserve, collect, save], [log, audit]]
+  reset-credentials: [[reset, change], [credential, password]]
+  revoke-sessions: [[revoke, terminate, sign out, kill], [session, token]]
+  remove-forwarding-rules: [[remove, delete, disable], [forwarding, inbox rule, rule]]
+  recover-deleted-mail: [[recover, restore], [deleted]]
+  restore-access: [[restore, re-enable, return], [access, mailbox access]]
+  write-review: [[post-incident, lessons learned]]
+  block-sender: [[block], [sender, domain]]
+  update-playbook: [[playbook]]
+signals:
+  sig-alert: [[forwarding], [rule]]
+  sig-report: [[password, credential, entered], [user, report, said, says]]

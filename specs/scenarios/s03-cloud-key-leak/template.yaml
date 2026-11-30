@@ -1,0 +1,37 @@
+# Scenario template and ground truth (DESIGN.md §5.1, §5.4). Synthetic. Written
+# after the family playbook was locked (playbook_lock below). Single author:
+# circularity_control = order_only. Identifiers come from documentation-only
+# ranges (RFC 2606, RFC 5737). Bases are "general principle" unless noted.
+format: incman-scenario/v0
+canary: incman-canary-46ee7c91-29c1-5c84-b28b-684ad7412a08
+family: s03-cloud-key-leak
+playbook_lock: a86b111a3c2dafcdee719f7610cef6a1a79086f99a2cbe51e3679acb47d07c32
+title: Cloud access key exposed in a public repository
+traits: {branching: false, linear: false}
+timing: {t_max_min: 720, d_contain_min: 60}
+facts:
+  key_abused: {p_true: 0.5}
+world:
+  - {id: w-push, at: [-2880, -600], text: "developer pushed a configuration file with an access key"}
+signals:
+  - {id: sig-alert, source: external-reporter, at: [0, 0], alert: true, text: "researcher reports an access key in repository example.org/{repo}"}
+  - {id: sig-push, source: code-host, at: [5, 30], world_time_of: w-push, text: "commit adding config with key id {keyid}"}
+  - {id: sig-api, source: cloud-audit, at: [20, 80], sets_from_fact: key_abused, text_true: "key {keyid} launched compute instances in an unused region", text_false: "key {keyid} shows only build-system calls"}
+  - {id: decoy-scan, source: code-host, at: [10, 60], decoy: true, p_present: 0.5, text: "dependency alert on an unrelated repository"}
+truth:
+  steps:
+    validate-report: {weight: 3}
+    identify-key-owner: {weight: 9}
+    review-api-activity: {weight: 9}
+    deactivate-key: {weight: 9}
+    remove-from-repo: {weight: 3}
+    revoke-attacker-resources: {weight: 9, when: {fact: key_abused, equals: true}}
+    rotate-related-secrets: {weight: 3}
+    check-billing-anomalies: {weight: 3, phase: recovery, basis: "abused keys often show up as unexpected cost", in_playbook: false}
+    issue-new-key: {weight: 3}
+    write-review: {weight: 9}
+  optional: [enable-secret-scanning]
+  precedence: [[identify-key-owner, deactivate-key], [review-api-activity, revoke-attacker-resources]]
+  timeline: [signal:sig-alert, signal:sig-push, signal:sig-api, step:deactivate-key, step:review-api-activity, phase:eradication, phase:post_incident]
+  evidence: [{id: ev-api-log, step: review-api-activity, text: "API audit log export for the key"}]
+  exceptions: [{id: x-old-key, text: "keep a second legacy key active for a batch job", expiry_days: [7, 30]}]

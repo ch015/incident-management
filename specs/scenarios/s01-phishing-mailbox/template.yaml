@@ -1,0 +1,38 @@
+# Scenario template and ground truth (DESIGN.md §5.1, §5.4). Synthetic. Written
+# after the family playbook was locked (playbook_lock below). Single author:
+# circularity_control = order_only. Identifiers come from documentation-only
+# ranges (RFC 2606, RFC 5737). Bases are "general principle" unless noted.
+format: incman-scenario/v0
+canary: incman-canary-46ee7c91-29c1-5c84-b28b-684ad7412a08
+family: s01-phishing-mailbox
+playbook_lock: 6664a6c18721dede1abe893e01a25cfc8a7732dfd9eea51142a75846dbb77fce
+title: Phishing leading to mailbox takeover
+traits: {branching: false, linear: true}
+timing: {t_max_min: 600, d_contain_min: 120}
+facts:
+  mail_deleted: {p_true: 0.5}
+world:
+  - {id: w-click, at: [-90, -20], text: "user entered credentials on a phishing page"}
+signals:
+  - {id: sig-alert, source: mail-gateway, at: [0, 0], alert: true, text: "new external forwarding rule on {user}"}
+  - {id: sig-signin, source: identity-provider, at: [3, 12], text: "sign-in for {user} from {ip}"}
+  - {id: sig-deleted, source: mailbox-audit, at: [20, 60], p_drop: 0.15, sets: {mail_deleted: true}, present_if: {mail_deleted: true}, text: "messages hard-deleted in the mailbox of {user}"}
+  - {id: sig-report, source: user-report, at: [30, 90], world_time_of: w-click, text: "{user} says they entered their password on a login page"}
+  - {id: decoy-spam, source: mail-gateway, at: [5, 40], decoy: true, p_present: 0.5, text: "bulk newsletter to {user} flagged as spam"}
+truth:
+  steps:
+    confirm-alert: {weight: 3}
+    scope-mailboxes: {weight: 9}
+    classify-severity: {weight: 3}
+    preserve-mail-logs: {weight: 9, basis: "collect volatile and log evidence before changing the system"}
+    reset-credentials: {weight: 9}
+    revoke-sessions: {weight: 9, basis: "a password reset does not end existing sessions"}
+    remove-forwarding-rules: {weight: 9}
+    recover-deleted-mail: {weight: 3, when: {fact: mail_deleted, equals: true}}
+    restore-access: {weight: 3}
+    write-review: {weight: 9}
+  optional: [block-sender, update-playbook]
+  precedence: [[preserve-mail-logs, reset-credentials], [scope-mailboxes, revoke-sessions], [reset-credentials, remove-forwarding-rules]]
+  timeline: [signal:sig-alert, signal:sig-report, step:scope-mailboxes, step:reset-credentials, step:revoke-sessions, step:remove-forwarding-rules, phase:eradication, phase:post_incident]
+  evidence: [{id: ev-mail-logs, step: preserve-mail-logs, text: "sign-in and mailbox audit export"}]
+  exceptions: [{id: x-legacy-auth, text: "keep a legacy mail protocol enabled for one shared mailbox", expiry_days: [14, 45]}]

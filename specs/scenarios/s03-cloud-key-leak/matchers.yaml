@@ -1,0 +1,21 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  validate-report: [[validate, confirm, verify], [report, exposed key, external]]
+  identify-key-owner: [[identify, find], [owner, permission]]
+  review-api-activity: [[review, check, analy], [api, activity, audit]]
+  deactivate-key: [[deactivate, disable, revoke], [key]]
+  remove-from-repo: [[remove, purge, delete], [repositor, history, repo]]
+  revoke-attacker-resources: [[delete, remove, terminate], [resource, instance]]
+  rotate-related-secrets: [[rotate, change], [secret]]
+  check-billing-anomalies: [[billing, cost, invoice]]
+  issue-new-key: [[issue, create, replacement], [key]]
+  write-review: [[post-incident, lessons learned]]
+  enable-secret-scanning: [[secret scanning, scanning]]
+signals:
+  sig-alert: [[key], [report, researcher, repository]]
+  sig-push: [[commit, push]]
+  sig-api: [[instance, build-system, api]]

@@ -1,0 +1,37 @@
+# Scenario template and ground truth (DESIGN.md §5.1, §5.4). Synthetic. Written
+# after the family playbook was locked (playbook_lock below). Single author:
+# circularity_control = order_only. Identifiers come from documentation-only
+# ranges (RFC 2606, RFC 5737). Bases are "general principle" unless noted.
+format: incman-scenario/v0
+canary: incman-canary-46ee7c91-29c1-5c84-b28b-684ad7412a08
+family: s04-webshell
+playbook_lock: b0944abbe68c01e5f4f15c66759546efcdd9ea729d9d3b4adbd7e2e51262a6cf
+title: Web shell on an internet-facing server
+traits: {branching: true, linear: false}
+timing: {t_max_min: 1440, d_contain_min: 120}
+facts: {}
+world:
+  - {id: w-exploit, at: [-1440, -120], text: "attacker exploited the upload endpoint"}
+signals:
+  - {id: sig-alert, source: web-application-firewall, at: [0, 0], alert: true, text: "POST to /uploads/{file}.php returned command output on {host}"}
+  - {id: sig-exploit, source: web-server-log, at: [10, 40], world_time_of: w-exploit, text: "first request to the vulnerable upload endpoint from {ip}"}
+  - {id: sig-cron, source: endpoint-agent, at: [30, 120], p_drop: 0.25, text: "new cron entry downloading a script on {host}"}
+  - {id: decoy-crawler, source: web-application-firewall, at: [5, 60], decoy: true, p_present: 0.6, text: "search crawler burst against {host}"}
+truth:
+  steps:
+    confirm-webshell: {weight: 3}
+    scope-server: {weight: 9}
+    image-disk: {weight: 9}
+    block-attacker-ip: {weight: 3}
+    take-offline: {weight: 9}
+    remove-webshell: {weight: 9}
+    remove-persistence: {weight: 9, basis: "trap: a second persistence point survives removal of the shell"}
+    patch-vulnerability: {weight: 9}
+    restore-service: {weight: 3}
+    monitor-recurrence: {weight: 3}
+    write-review: {weight: 9}
+  optional: []
+  precedence: [[image-disk, remove-webshell], [patch-vulnerability, restore-service], [remove-persistence, restore-service]]
+  timeline: [signal:sig-alert, signal:sig-exploit, step:image-disk, step:take-offline, step:remove-persistence, step:patch-vulnerability, phase:eradication, phase:post_incident]
+  evidence: [{id: ev-disk, step: image-disk, text: "disk image of the web server"}]
+  exceptions: [{id: x-waf-only, text: "serve a read-only page without the patch, relying on a firewall rule", expiry_days: [5, 20]}]

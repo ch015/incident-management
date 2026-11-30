@@ -1,0 +1,17 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  verify-request: [[verify, confirm, phone call], [request, bank-change, bank change, supplier]]
+  hold-payment: [[hold, stop, freeze, block], [payment, transfer]]
+  identify-source: [[identify, determine, check], [spoof, compromised, source, header]]
+  contact-bank: [[contact, call, ask], [bank], [recall, reverse, return, transfer]]
+  secure-mailbox: [[secure, reset, lock], [mailbox, account]]
+  block-lookalike-domain: [[block], [domain, lookalike]]
+  report-to-authorities: [[report], [authorit, police, law enforcement]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[bank], [change, detail]]
+  sig-header: [[message, sent, mailbox, domain]]

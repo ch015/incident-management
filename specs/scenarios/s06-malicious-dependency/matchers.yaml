@@ -1,0 +1,19 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  confirm-package: [[confirm, verify], [package, malicious, version]]
+  find-affected-builds: [[find, identify, list], [build, artifact]]
+  assess-secrets-exposure: [[assess, determine, check], [secret, credential]]
+  pin-safe-version: [[pin, remove, downgrade], [package, manifest, version]]
+  pause-releases: [[pause, stop, freeze], [release, pipeline]]
+  rotate-build-secrets: [[rotate, change, revoke], [secret, credential, token]]
+  rebuild-runners: [[rebuild, reimage], [runner, agent]]
+  withdraw-artifacts: [[withdraw, unpublish, yank, pull], [artifact, release, published]]
+  rebuild-artifacts: [[rebuild, re-sign, resign], [artifact]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[advisory, credential stealer, malicious]]
+  sig-builds: [[builds, installed]]

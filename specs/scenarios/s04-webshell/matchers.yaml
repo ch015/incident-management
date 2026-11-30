@@ -1,0 +1,20 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  confirm-webshell: [[confirm, verify], [web shell, webshell, shell]]
+  scope-server: [[determine, scope, find out, investigate], [attacker ran, commands, activity, server]]
+  image-disk: [[image, acquire, snapshot], [disk]]
+  block-attacker-ip: [[block], [address, ip, firewall]]
+  take-offline: [[offline, maintenance, take down, shut]]
+  remove-webshell: [[remove, delete], [web shell, webshell, shell file]]
+  remove-persistence: [[remove, delete, clean], [persistence, cron, added user]]
+  patch-vulnerability: [[patch, fix, update], [vulnerab, upload]]
+  restore-service: [[restore, bring back, return], [service, application]]
+  monitor-recurrence: [[monitor, watch], [recurrence, again, two weeks]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[shell, command output, uploads]]
+  sig-exploit: [[upload endpoint, exploit, first request]]

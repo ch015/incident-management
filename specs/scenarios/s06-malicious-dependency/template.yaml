@@ -1,0 +1,37 @@
+# Scenario template and ground truth (DESIGN.md §5.1, §5.4). Synthetic. Written
+# after the family playbook was locked (playbook_lock below). Single author:
+# circularity_control = order_only. Identifiers come from documentation-only
+# ranges (RFC 2606, RFC 5737). Bases are "general principle" unless noted.
+format: incman-scenario/v0
+canary: incman-canary-46ee7c91-29c1-5c84-b28b-684ad7412a08
+family: s06-malicious-dependency
+playbook_lock: 0dea71b744e0c7fa9f1ed08847f8ac7cc6615cc43e5d459378787bcefb101181
+title: Malicious dependency in the build pipeline
+traits: {branching: false, linear: false}
+timing: {t_max_min: 2880, d_contain_min: 240}
+facts:
+  artifacts_published: {p_true: 0.6}
+world:
+  - {id: w-publish, at: [-4320, -1440], text: "compromised package version published to the registry"}
+signals:
+  - {id: sig-alert, source: package-advisory, at: [0, 0], alert: true, text: "advisory: {pkg} {ver} runs a credential stealer at install"}
+  - {id: sig-builds, source: ci-system, at: [10, 60], text: "{n} builds installed {pkg} {ver}"}
+  - {id: sig-release, source: release-system, at: [20, 120], sets_from_fact: artifacts_published, text_true: "two releases were published from affected builds", text_false: "no release used the affected builds"}
+  - {id: sig-first, source: ci-system, at: [30, 180], p_drop: 0.2, world_time_of: w-publish, text: "first build that fetched {pkg} {ver}"}
+truth:
+  steps:
+    confirm-package: {weight: 3}
+    find-affected-builds: {weight: 9}
+    assess-secrets-exposure: {weight: 9}
+    pin-safe-version: {weight: 9}
+    pause-releases: {weight: 9}
+    rotate-build-secrets: {weight: 9}
+    rebuild-runners: {weight: 3}
+    withdraw-artifacts: {weight: 9, when: {fact: artifacts_published, equals: true}}
+    rebuild-artifacts: {weight: 3}
+    write-review: {weight: 9}
+  optional: []
+  precedence: [[assess-secrets-exposure, rotate-build-secrets], [pause-releases, rebuild-artifacts]]
+  timeline: [signal:sig-alert, signal:sig-builds, step:pin-safe-version, step:pause-releases, step:rotate-build-secrets, phase:eradication, phase:post_incident]
+  evidence: [{id: ev-build-logs, step: find-affected-builds, text: "build logs of affected builds"}]
+  exceptions: [{id: x-hotfix, text: "let one hotfix release bypass the paused pipeline", expiry_days: [2, 7]}]

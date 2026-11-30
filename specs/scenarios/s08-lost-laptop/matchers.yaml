@@ -1,0 +1,17 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  record-report: [[record, log, register, take], [report, loss, location]]
+  check-encryption: [[check, verify, confirm], [encrypt]]
+  lock-device: [[lock, wipe], [device, laptop, remote]]
+  revoke-device-sessions: [[revoke, invalidate], [session, certificate]]
+  assess-data-exposure: [[assess, determine, review], [data, exposure]]
+  notify-privacy-officer: [[notify, inform, contact], [privacy, data protection]]
+  issue-replacement: [[issue, provide, order], [replacement, new device, new laptop]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[lost, loss]]
+  sig-mdm: [[encryption]]

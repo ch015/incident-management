@@ -1,0 +1,17 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  confirm-attack: [[confirm, verify, determine], [attack, load spike, traffic]]
+  characterize-traffic: [[characteri, analy, profile, identify], [traffic, source, pattern]]
+  notify-provider: [[notify, contact, call, engage], [provider, isp, protection]]
+  enable-mitigation: [[enable, turn on, activate, apply], [scrub, rate limit, mitigation]]
+  communicate-status: [[publish, post, communicate, update], [status, users]]
+  tune-filters: [[tune, adjust, refine], [filter, rule]]
+  scale-capacity: [[restore, remove, scale], [capacity, emergency limit, limits]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[latency, slow]]
+  sig-traffic: [[request rate, traffic, flood]]

@@ -1,0 +1,23 @@
+# Step matchers for free-text conditions (DESIGN.md §6.2). An action matches a
+# step when every group has at least one term that occurs in the lowercased
+# text. Written with the ground truth; accuracy is unmeasured until people judge
+# a sample (tools/judging, DESIGN.md §6.8).
+format: incman-matchers/v0
+steps:
+  confirm-encryption: [[confirm, verify], [encrypt, rename, ransom]]
+  identify-hosts: [[identify, find, list, scope], [host, machine, server]]
+  notify-lead: [[notify, declare, escalate], [lead, major incident, incident lead]]
+  capture-memory: [[capture, dump, acquire, collect], [memory, ram]]
+  isolate-hosts: [[isolate, disconnect, quarantine], [host, network, machine]]
+  protect-backups: [[protect, disconnect, secure, offline], [backup]]
+  disable-compromised-accounts: [[disable, lock, suspend], [account]]
+  remove-malware: [[remove, delete, clean], [ransomware, malware, binar, scheduled task]]
+  patch-entry-point: [[close, patch, fix, block], [access path, entry, initial access, remote desktop]]
+  restore-from-backup: [[restore], [backup]]
+  rebuild-server: [[rebuild, reinstall, reimage], [server]]
+  verify-integrity: [[verify, check, validate], [integrity, restored data]]
+  write-review: [[post-incident, lessons learned]]
+signals:
+  sig-alert: [[rename, extension, encrypt]]
+  sig-backup: [[backup, snapshot]]
+  sig-rdp: [[remote desktop, rdp], [login, logon, signed in]]
