@@ -25,6 +25,9 @@ tests/vectors/jcs/SHA256SUMS):
   Rights:  Copyright (c) 2020 IETF Trust and the persons identified as the
            document authors; not copied into this repository
 
-The sample playbook (src/incman/samples/) and the test fixtures (tests/fixtures/)
-were written for this project. Scenario identifiers use documentation-only
+The sample playbook (src/incman/samples/), the experiment playbooks, scenario
+templates, ground truth and matchers (specs/), the T3a system prompt
+(specs/prompts/) and the test fixtures (tests/fixtures/) were written for this
+project. tests/fixtures/llm/ holds output of a scripted stand-in policy
+(src/incman/llm/scripted.py), not output of any language model or provider. Scenario identifiers use documentation-only
 ranges (RFC 2606 domains, RFC 5737 IPv4).

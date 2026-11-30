@@ -219,6 +219,8 @@ def cmd_scenario(args: argparse.Namespace) -> int:
     for split in ("dev", "test"):
         listing = split_listing(variants, split)
         committed = Path(args.root) / "specs" / "splits" / f"{split}.txt"
+        if args.write_splits:
+            committed.write_text(listing, encoding="utf-8")
         same = committed.exists() and committed.read_text(encoding="utf-8") == listing
         print(f"{split}: {sum(v.split == split for v in variants)} variants; matches specs/splits/{split}.txt: {'yes' if same else 'NO'}")
     print(f"wrote {len(variants)} variant files under {args.out}")
@@ -367,6 +369,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=("generate",))
     p.add_argument("--out", default="data/scenarios")
     p.add_argument("--root", default=".")
+    p.add_argument("--write-splits", action="store_true", help="rewrite specs/splits/{dev,test}.txt")
     p.set_defaults(func=cmd_scenario)
 
     p = sub.add_parser("render", help="render a playbook as narrative (B0), checklist (B1/C2) or structured (C1/C3)")

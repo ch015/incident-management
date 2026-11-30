@@ -46,6 +46,19 @@ Supported Python: 3.12, 3.13, 3.14 (CI runs all three).
 * When behaviour differs from DESIGN.md, update DESIGN.md in the same change
   and do not describe unimplemented features as done.
 
+## Experiment specs
+
+- Write or change a family's playbook in `specs/playbooks/<family>/` first, run
+  `uv run python -c "from pathlib import Path; from incman.sim.lock import write_lock; write_lock(Path('specs/playbooks/<family>'))"`,
+  and commit the playbook with its `LOCK` **before** writing or changing the
+  ground truth in `specs/scenarios/<family>/template.yaml` (DESIGN.md §5.4).
+  The truth file carries the LOCK digest; tests check the digest and the commit
+  order.
+- After changing a template or the generator, regenerate the split lists with
+  `uv run incman scenario generate --write-splits` and commit `specs/splits/`.
+- After changing the T3a prompt, tools, renderers or scenarios, re-record the
+  offline fixture with `uv run python scripts/record_llm_fixtures.py`.
+
 ## Commits
 
 Small commits, one change each. Subject in English imperative mood (about 50
