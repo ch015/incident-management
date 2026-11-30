@@ -31,13 +31,13 @@ v0.2 실험(모두 오프라인, 결과는 `results/`에 쓰며 git 제외):
 
 ```sh
 uv run incman experiment run experiments/t2-main.yaml --out results/t2-main        # T2 대응자, 900회, 수 초
-uv run incman experiment run experiments/rq3-custody.yaml --out results/rq3        # 변조 탐지 행렬 110칸
+uv run incman experiment run experiments/rq3-custody.yaml --out results/rq3        # 변조 탐지 행렬 117칸
 uv run incman experiment run experiments/rq4-exceptions.yaml --out results/rq4 --sample 3   # 표본(약 4초). 전체는 --sample 없이 약 70초
 uv run incman experiment run experiments/t3a-pilot.yaml --out results/t3a         # LLM 경로 fixture 재생(모델 아님)
 uv run incman render specs/playbooks/s08-lost-laptop/playbook.yaml --format checklist
 ```
 
-각 실행은 `summary.json`, `report.md`, `manifest.json`(버전, git 커밋, 소요 시간)을 쓴다. T2와 T3a는 실행별 점수 `runs.jsonl`도 쓴다. 같은 설정이면 `runs.jsonl`, `summary.json`, `report.md`가 바이트 단위로 같다(CI가 비교). `--sample N`은 앞의 N개만 돌리고 전체 시간을 추정하며, `--max-minutes`(기본 30)를 넘으면 멈춘다. 매개변수 스윕(`experiments/t2-sweep.yaml`, 11,520회)은 약 80초 걸린다.
+각 실행은 `summary.json`, `report.md`, `manifest.json`(버전, git 커밋, 소요 시간)을 쓴다. T2와 T3a는 실행별 점수 `runs.jsonl`도 쓴다. 같은 설정이면 `runs.jsonl`, `summary.json`, `report.md`가 바이트 단위로 같다(CI가 비교). `--sample N`은 표본만 돌리고 전체 시간 추정치를 출력한다. 표본의 뜻은 종류마다 다르다: T2·T3a는 앞의 N개 실행, rq3는 앞의 N개 하위 칸, rq4는 격자점마다 N회 반복(최소 2)이다. `--max-minutes`(기본 30)는 실행·하위 칸·격자점마다 시작 전에 확인한다. 넘으면 거기서 멈추고, 그때까지의 결과를 중단 사유(`stopped`)와 함께 쓴 뒤 종료 코드 1로 끝난다. 종료 코드 1은 rq3 행렬 불일치·오탐, T3a 예산 중단에도 쓴다. 출력의 `wrote …` 줄은 실제로 쓴 파일을 적는다(rq3는 `custody-matrix.json`, `custody-matrix.md`). 매개변수 스윕(`experiments/t2-sweep.yaml`, 11,520회)은 약 80초 걸린다.
 
 `incman demo`는 합성 샘플 사건(피싱 → 메일함 장악)을 스크립트 대응자로 끝까지 진행하고 `out/demo/`에 SQLite 이벤트 저장소, H 앵커 파일, 정규화 로그(`events.jsonl`), 전체 타임라인(`timeline.json`, `timeline.md`), 요약 타임라인(`timeline-summary.md`), 요약(`summary.json`)을 쓴다. HMAC 키는 `--mac-key-file`, 없으면 환경 변수 `INCMAN_MAC_KEY`를 쓰고, 둘 다 없으면 무작위 키를 `out/demo/verifier.key`(권한 600, git 제외)에 만든다(`verify`와 같은 순서). 출력 예:
 
@@ -116,6 +116,10 @@ uv run pytest tests/test_jcs_reference.py
 - **T2 결과는 기계적이다.** 대응자는 모든 조건에서 같은 확률로 단계를 잊는다. 게이트 조건의 누락 감소는 그 가정 위에서 게이트가 하는 일을 보여 줄 뿐 행동 효과의 증거가 아니다. 그래서 결과표에서 H1, H2는 `T2_analogue`로 표시한다. B0와 B1은 T2에서 구분되지 않는다(형식에 따라 바뀌는 매개변수가 없기 때문).
 - **T2의 자유 입력 기록은 단계 이름을 그대로 쓴다.** 그래서 T2에서는 매처 오류가 생기지 않으며, 매처 정확도는 사람·LLM 로그로만 잴 수 있다.
 - H2는 선형 계열이 2개(S1, S8)뿐이라 정확 검정의 가장 작은 p가 0.25이고 CI를 낼 수 없다(NA로 표시).
+- 신뢰구간은 부호 뒤집기 검정의 역전으로 정확히 구한다(격자 없음). 차이가 정확히 0인 계열이 많으면 0이 구간의 끝점이 된다(예: `hard_gate_cost_ttc` [0, 1.63], p 0.5).
+- **hard 게이트 건너뜀은 기본적으로 항상 승인된다.** T2는 `p_skip_approved`(기본 1.0)로 거부를 시험할 수 있고, 거부되면 그 단계를 수행한다. T3a는 항상 승인한다. hard 게이트 비용(TTC_decl, Skip Rate)은 이 가정에 달려 있다.
+- LLM 예산의 입력 토큰 사전 추정은 "요청 JSON 바이트 / 3 × 1.5 + 1,000"이다. 실제 토크나이저로 보정하지 않았으므로 상한이라고 보장할 수 없다. 첫 실제 파일럿 전에 보정해야 한다. 사후 누적은 공급자가 돌려준 실제 사용량을 쓴다.
+- 실제 공급자로 모은 응답은 `cache_dir`에 쌓이고, `provider: cache`로 공급자·키·네트워크 없이 재채점할 수 있다(캐시에 없으면 오류).
 - 행위자와 승인자는 등록부 없이 문자열로 기록한다. "다른 승인자" 규칙은 대소문자와 앞뒤 공백만 무시하고 비교한다.
 - HMAC 키는 설계상 검증자만 가져야 하지만, 쓰는 프로세스가 같은 키로 서명한다(키 분리는 배치 방식의 문제).
 - SQLite 트리거는 사고나 단순 오용만 막는다. 무결성은 해시 체인과 앵커에 의존한다.
@@ -130,9 +134,9 @@ uv run pytest tests/test_jcs_reference.py
 |---|---|---|---|
 | RQ1 누락(T2 유사 지표) | `t2-main`: test 30변형 × 6조건 × k=5 | 치명 단계 누락 실행 비율 B1 39.3% → C1-soft 15.3%(계열 평균 차 −0.24, 95% CI [−0.317, −0.167]). 스윕에서 차이는 p_forget·p_heed에 따라 −0.11 ~ −0.51. 게이트가 있어도 플레이북에 없는 정답 단계, 신호 누락으로 조건을 알 수 없는 단계는 남는다(스윕 최저 12.2%) | 망각률을 가정한 기계적 결과. H1 근거 아님 |
 | RQ1 시간(T2) | 같음 | TTC_decl KM 중앙값 B1 149분, C1-soft 132분, C1-hard 133분. 작업자 1명이면 C1-soft가 같거나 더 느리다(스윕) | 병렬 실행 가정(team_size)이 차이를 만든다 |
-| RQ2 타임라인(H3, T2) | 같음 + 스윕 | Recall@Δ 중앙값 수동 0.714, 자동 1.0. C2 − B1 계열 평균 차 +0.29(CI [0.246, 0.333], Holm p 0.0029). 스윕에서 수동 기록 누락 0~0.4, 지연 5~60분에 따라 +0.02 ~ +0.52 | 수동 기록 매개변수의 가정 범위 안에서만 |
-| RQ3 변조 탐지(H4) | `rq3-custody`: 110개 하위 칸 | 기대 행렬과 110/110 일치, 변조 없는 로그 오탐 0. 레코드 단위 위치 34건 정확, 6건은 앵커 범위로, 8건은 위치 오차 1 | 합성 로그 1종(30레코드, 앵커 간격 8) |
-| RQ4 예외(H5, T2) | `rq4-exceptions`: 격자 12점 × 50회 | E1은 E0보다 Overdue Exposure가 15~98% 작다. **H5(모든 격자점에서 50% 이상 감소)는 성립하지 않았다**: 수동 점검이 주 1회이거나 승인자 응답이 느리면(14일) 감소가 15~46%에 그친다. E2의 통제되지 않은 노출은 0 | 매개변수 스윕 범위 안의 기계적 결과 |
+| RQ2 타임라인(H3, T2) | 같음 + 스윕 | Recall@Δ 중앙값 수동 0.714, 자동 1.0. C2 − B1 계열 평균 차 +0.29(CI [0.245, 0.333], Holm p 0.0029). 스윕에서 수동 기록 누락 0~0.4, 지연 5~60분에 따라 +0.02 ~ +0.52 | 수동 기록 매개변수의 가정 범위 안에서만 |
+| RQ3 변조 탐지(H4) | `rq3-custody`: 117개 하위 칸 | 기대 행렬과 117/117 일치, 변조 없는 로그 오탐 0. 레코드 단위 위치 34건 정확, 6건은 앵커 범위로, 8건은 위치 오차 1 | 합성 로그 1종(30레코드, 앵커 간격 8). K8은 모든 공격자 열에서 작성자 위조로 실행했으므로 열 사이 차이는 `anchored_at` 재작성 여부(A2)뿐이다. K8 행은 시각 상·하한 기제를 시험하며 A0/A1 정의를 시험하지 않는다 |
+| RQ4 예외(H5, T2) | `rq4-exceptions`: 격자 12점 × 50회 | E1의 Overdue Exposure 중앙값은 E0보다 15~97% 작다(추정량 1 − median(E1)/median(E0), 반복 단위 쌍 부트스트랩 CI). **H5(모든 격자점에서 50% 이상 감소)는 성립하지 않았다**: 수동 점검이 주 1회이거나 승인자 응답이 느리면(14일) 감소가 15~45%에 그친다. E2의 통제되지 않은 노출은 0 | 매개변수 스윕 범위 안의 기계적 결과 |
 | T3a | `t3a-pilot`: fixture 재생 12회 | 파이프라인 동작 확인(호출 244회, 비용 $0) | **실제 모델 결과 없음** |
 
 ## 주요 구성 (전체 설계)
