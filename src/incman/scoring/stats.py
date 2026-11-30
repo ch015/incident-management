@@ -78,23 +78,54 @@ def sign_flip_test(family_means: dict[str, float], direction: str = "less", shif
     }
 
 
-def _invert_ci(values: list[float], alpha: float = 0.05, grid: int = 801) -> list[float] | None:
-    """Two-sided CI: shifts not rejected at alpha (two-sided p = 2 * min one-sided)."""
-    if len(values) < 2 or 2 / 2 ** len(values) > alpha:
-        return None  # too few families: no shift can be rejected, the interval is unbounded
-    lo, hi = min(values), max(values)
-    span = (hi - lo) or abs(hi) or 1.0
-    kept = []
-    for i in range(grid):
-        delta = lo - span + (3 * span) * i / (grid - 1)
-        shifted = [v - delta for v in values]
-        obs = sum(shifted) / len(shifted)
-        dist = _flip_stats(shifted)
-        p_lo = sum(1 for s in dist if s <= obs + 1e-12) / len(dist)
-        p_hi = sum(1 for s in dist if s >= obs - 1e-12) / len(dist)
-        if min(1.0, 2 * min(p_lo, p_hi)) > alpha:
-            kept.append(delta)
-    return [min(kept), max(kept)] if kept else None
+def _one_sided(values: Sequence[float], shift: float) -> tuple[float, float]:
+    """(p_less, p_greater) of the sign-flip test of H0: mean = shift, by full enumeration."""
+    shifted = [v - shift for v in values]
+    obs = sum(shifted) / len(shifted)
+    dist = _flip_stats(shifted)
+    tol = 1e-12 * (1 + abs(obs))
+    return sum(1 for x in dist if x <= obs + tol) / len(dist), sum(1 for x in dist if x >= obs - tol) / len(dist)
+
+
+def two_sided_p(values: Sequence[float], shift: float = 0.0) -> float:
+    p_lo, p_hi = _one_sided(values, shift)
+    return min(1.0, 2 * min(p_lo, p_hi))
+
+
+def _invert_ci(values: list[float], alpha: float = 0.05) -> list[float] | None:
+    """Exact 95% CI by test inversion: {shift : two-sided p(shift) > alpha}.
+
+    For a sign vector s, the flipped statistic minus the observed one is
+    ``(a_s - m) + shift * c_s`` with ``a_s = mean(s*v)``, ``m = mean(v)``,
+    ``c_s = 1 - mean(s) >= 0``. So p_greater(shift) counts the s with
+    ``t_s = (m - a_s) / c_s <= shift`` (plus the identity) and rises with the
+    shift, and p_less counts ``t_s >= shift`` and falls. The accepted set is
+    therefore one closed interval whose ends are order statistics of the t_s;
+    no grid is involved (IMPL-REVIEW v0.2 V-M1, V-m15). Ties (families with
+    a zero difference) put many t_s at 0, which makes 0 an end point. Returns
+    None when too few families exist for any shift to be rejected.
+    """
+    n = len(values)
+    if n < 2:
+        return None
+    total = 2 ** n
+    m_sum = sum(values)
+    ts = []
+    identity = 0
+    for signs in itertools.product((1, -1), repeat=n):
+        flipped = sum(1 for x in signs if x < 0)
+        diff = m_sum - sum(v * x for v, x in zip(values, signs))  # n * (m - a_s)
+        if flipped == 0:
+            identity += 1
+            continue
+        t = diff / (2 * flipped)  # (m - a_s) / c_s with c_s = 2 * flipped / n
+        ts.append(0.0 if abs(t) < 1e-12 else t)
+    ts.sort()
+    # p_greater(shift) = (identity + #{t <= shift}) / total > alpha / 2
+    k = math.floor(alpha / 2 * total) - identity + 1
+    if k <= 0 or k > len(ts):
+        return None
+    return [ts[k - 1], ts[len(ts) - k]]
 
 
 def holm(pvalues: dict[str, float | None]) -> dict[str, float | None]:
