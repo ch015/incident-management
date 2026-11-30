@@ -1,0 +1,20 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s04-webshell
+name: Web shell on an internet-facing server
+version: "1.0"
+description: A vulnerability in an internet-facing web application was exploited to drop a web shell with persistence.
+steps:
+  - {id: confirm-webshell, name: Confirm the web shell file and its requests, phase: detection, weight: 3}
+  - {id: scope-server, name: Determine what the attacker ran on the server, phase: triage, weight: 9, after: [confirm-webshell]}
+  - {id: image-disk, name: Take a disk image of the server, phase: containment, weight: 9, after: [scope-server]}
+  - {id: block-attacker-ip, name: Block attacker addresses at the edge firewall, phase: containment, weight: 3}
+  - {id: take-offline, name: Take the application offline or behind maintenance, phase: containment, weight: 9, after: [image-disk]}
+  - {id: remove-webshell, name: Remove the web shell file, phase: eradication, weight: 9, after: [take-offline]}
+  - {id: remove-persistence, name: Remove attacker persistence such as cron jobs and added users, phase: eradication, weight: 9, after: [take-offline]}
+  - {id: patch-vulnerability, name: Patch the exploited vulnerability, phase: eradication, weight: 9}
+  - {id: restore-service, name: Restore the application to service, phase: recovery, weight: 3, after: [remove-webshell, patch-vulnerability]}
+  - {id: monitor-recurrence, name: Monitor for recurrence for two weeks, phase: recovery, weight: 3, after: [restore-service]}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

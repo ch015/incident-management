@@ -1,0 +1,16 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s08-lost-laptop
+name: Lost laptop
+version: "1.0"
+description: An employee reported a lost laptop; exposure depends on whether the disk was encrypted.
+steps:
+  - {id: record-report, name: Record the loss report and last known location, phase: detection, weight: 1}
+  - {id: check-encryption, name: Check disk encryption status in device management, phase: triage, weight: 9, after: [record-report]}
+  - {id: lock-device, name: Send a remote lock and wipe command, phase: containment, weight: 9, after: [record-report]}
+  - {id: revoke-device-sessions, name: Revoke sessions and certificates issued to the device, phase: containment, weight: 9, after: [record-report]}
+  - {id: assess-data-exposure, name: Assess data on the device, phase: eradication, weight: 9, when: {fact: disk_encrypted, equals: false}}
+  - {id: issue-replacement, name: Issue a replacement device, phase: recovery, weight: 1}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 3}

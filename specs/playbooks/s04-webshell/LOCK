@@ -1,0 +1,4 @@
+digest: b0944abbe68c01e5f4f15c66759546efcdd9ea729d9d3b4adbd7e2e51262a6cf
+files:
+  playbook.yaml: c626325de07c828b56bf56db1ccbe730b00bcb200809f8b067faddb633587287
+format: incman-playbook-lock/v0

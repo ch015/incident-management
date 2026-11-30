@@ -1,0 +1,22 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s02-ransomware-fileserver
+name: Ransomware on a file server
+version: "1.0"
+description: Files on a shared file server are being encrypted and backup deletion was attempted.
+steps:
+  - {id: confirm-encryption, name: Confirm file encryption activity on the file server, phase: detection, weight: 3}
+  - {id: identify-hosts, name: Identify hosts writing encrypted files, phase: triage, weight: 9, after: [confirm-encryption]}
+  - {id: notify-lead, name: Declare a major incident and notify the incident lead, phase: triage, weight: 3, after: [confirm-encryption]}
+  - {id: capture-memory, name: Capture memory of affected hosts before shutdown, phase: containment, weight: 9, after: [identify-hosts]}
+  - {id: isolate-hosts, name: Isolate affected hosts from the network, phase: containment, weight: 9, after: [capture-memory]}
+  - {id: protect-backups, name: Disconnect and protect backup storage, phase: containment, weight: 9, after: [identify-hosts]}
+  - {id: disable-compromised-accounts, name: Disable accounts used by the attacker, phase: containment, weight: 9, after: [identify-hosts]}
+  - {id: remove-malware, name: Remove ransomware binaries and scheduled tasks, phase: eradication, weight: 9, after: [isolate-hosts]}
+  - {id: patch-entry-point, name: Close the initial access path, phase: eradication, weight: 3, after: [isolate-hosts]}
+  - {id: restore-from-backup, name: Restore files from verified backups, phase: recovery, weight: 9, when: {fact: backups_intact, equals: true}}
+  - {id: rebuild-server, name: Rebuild the file server from clean media, phase: recovery, weight: 9, when: {fact: backups_intact, equals: false}}
+  - {id: verify-integrity, name: Verify restored data integrity with file owners, phase: recovery, weight: 3}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

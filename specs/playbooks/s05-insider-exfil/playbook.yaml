@@ -1,0 +1,19 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s05-insider-exfil
+name: Insider data exfiltration
+version: "1.0"
+description: A user with legitimate access copied large amounts of sensitive data to a personal destination.
+steps:
+  - {id: validate-alert, name: Validate the data-transfer alert, phase: detection, weight: 3}
+  - {id: engage-legal-hr, name: Engage legal and human resources before acting, phase: triage, weight: 9, after: [validate-alert]}
+  - {id: preserve-records, name: Preserve access and transfer records, phase: triage, weight: 9, after: [validate-alert]}
+  - {id: assess-data, name: Assess what data was taken and its sensitivity, phase: triage, weight: 9, after: [preserve-records]}
+  - {id: suspend-access, name: Suspend the user's access, phase: containment, weight: 9, after: [engage-legal-hr]}
+  - {id: block-destination, name: Block the external destination, phase: containment, weight: 3}
+  - {id: apply-legal-hold, name: Apply a legal hold to the user's data, phase: containment, weight: 3, when: {fact: legal_hold_required, equals: true}}
+  - {id: recover-devices, name: Recover company devices from the user, phase: eradication, weight: 3, after: [suspend-access]}
+  - {id: notify-data-owners, name: Notify data owners and assess notification duties, phase: recovery, weight: 9, after: [assess-data]}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

@@ -1,0 +1,19 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s03-cloud-key-leak
+name: Cloud access key exposed in a public repository
+version: "1.0"
+description: An access key was pushed to a public repository; an outside party reported it after a delay.
+steps:
+  - {id: validate-report, name: Validate the external report of the exposed key, phase: detection, weight: 3}
+  - {id: identify-key-owner, name: Identify the key owner and its permissions, phase: triage, weight: 9, after: [validate-report]}
+  - {id: review-api-activity, name: Review API activity recorded for the key, phase: triage, weight: 9, after: [identify-key-owner]}
+  - {id: deactivate-key, name: Deactivate the exposed access key, phase: containment, weight: 9, after: [identify-key-owner]}
+  - {id: remove-from-repo, name: Remove the key from the repository and its history, phase: containment, weight: 3}
+  - {id: revoke-attacker-resources, name: Delete resources the attacker created, phase: eradication, weight: 9, when: {fact: key_abused, equals: true}}
+  - {id: rotate-related-secrets, name: Rotate secrets reachable with the key, phase: eradication, weight: 3, after: [deactivate-key]}
+  - {id: issue-new-key, name: Issue a replacement key with least privilege, phase: recovery, weight: 3, after: [deactivate-key]}
+  - {id: enable-secret-scanning, name: Enable secret scanning on the repository, phase: post_incident, weight: 1}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

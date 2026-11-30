@@ -1,0 +1,17 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s09-bec-payment
+name: Business email compromise and payment fraud
+version: "1.0"
+description: A forged supplier message asked finance to change bank details before a payment run.
+steps:
+  - {id: verify-request, name: Verify the bank-change request by a known phone number, phase: detection, weight: 9}
+  - {id: hold-payment, name: Hold pending payments to the changed account, phase: triage, weight: 9, after: [verify-request]}
+  - {id: identify-source, name: Identify whether the message came from a spoofed or compromised mailbox, phase: triage, weight: 3, after: [verify-request]}
+  - {id: contact-bank, name: Contact the bank to recall the transfer, phase: containment, weight: 9, when: {fact: funds_transferred, equals: true}}
+  - {id: secure-mailbox, name: Secure the compromised mailbox, phase: containment, weight: 9, when: {fact: mailbox_compromised, equals: true}}
+  - {id: block-lookalike-domain, name: Block the lookalike domain, phase: eradication, weight: 3}
+  - {id: report-to-authorities, name: Report the fraud to the authorities, phase: recovery, weight: 3}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

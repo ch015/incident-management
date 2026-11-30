@@ -1,0 +1,18 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s07-oauth-consent
+name: OAuth application consent abuse
+version: "1.0"
+description: Users granted a malicious OAuth application access to their mail and files after a consent-phishing message.
+steps:
+  - {id: confirm-app, name: Confirm the application is malicious, phase: detection, weight: 3}
+  - {id: list-consenting-users, name: List users who granted consent, phase: triage, weight: 9, after: [confirm-app]}
+  - {id: review-app-activity, name: Review data the application accessed, phase: triage, weight: 9, after: [list-consenting-users]}
+  - {id: revoke-grants, name: Revoke the application's grants and tokens, phase: containment, weight: 9, after: [list-consenting-users]}
+  - {id: block-app-tenant, name: Block the application tenant-wide, phase: containment, weight: 9, when: {fact: app_external, equals: true}}
+  - {id: restrict-consent, name: Restrict user consent to verified publishers, phase: eradication, weight: 3}
+  - {id: remove-app-artifacts, name: Remove rules or files the application created, phase: eradication, weight: 3, after: [review-app-activity]}
+  - {id: notify-users, name: Notify affected users, phase: recovery, weight: 3, after: [revoke-grants]}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

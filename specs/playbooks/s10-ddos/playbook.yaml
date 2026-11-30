@@ -1,0 +1,17 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s10-ddos
+name: Denial of service against a public service
+version: "1.0"
+description: A public web service slowed down under a traffic flood; mitigation and recovery matter more than eradication.
+steps:
+  - {id: confirm-attack, name: Confirm the traffic is an attack and not a load spike, phase: detection, weight: 3}
+  - {id: characterize-traffic, name: Characterize attack traffic sources and patterns, phase: triage, weight: 9, after: [confirm-attack]}
+  - {id: notify-provider, name: Notify the network or protection provider, phase: triage, weight: 9, after: [confirm-attack]}
+  - {id: enable-mitigation, name: Enable traffic scrubbing or rate limiting, phase: containment, weight: 9, after: [characterize-traffic]}
+  - {id: communicate-status, name: Publish a status update for users, phase: containment, weight: 3}
+  - {id: tune-filters, name: Tune filters to drop residual attack traffic, phase: eradication, weight: 3, after: [enable-mitigation]}
+  - {id: scale-capacity, name: Restore normal capacity and remove emergency limits, phase: recovery, weight: 3, after: [tune-filters]}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}

@@ -1,0 +1,19 @@
+# Experiment playbook (DESIGN.md §5.4 step 1). Written from the one-paragraph
+# family description and general public incident-response practice only,
+# before the ground truth of this family. Locked by LOCK in this directory.
+format: incman-playbook/v0
+id: pb-s06-malicious-dependency
+name: Malicious dependency in the build pipeline
+version: "1.0"
+description: A compromised third-party package entered the build pipeline and ran code during builds.
+steps:
+  - {id: confirm-package, name: Confirm the package version is malicious, phase: detection, weight: 3}
+  - {id: find-affected-builds, name: Find builds and artifacts that used the package, phase: triage, weight: 9, after: [confirm-package]}
+  - {id: assess-secrets-exposure, name: Assess which build secrets the code could read, phase: triage, weight: 9, after: [find-affected-builds]}
+  - {id: pin-safe-version, name: Pin or remove the package in all manifests, phase: containment, weight: 9, after: [confirm-package]}
+  - {id: pause-releases, name: Pause releases from the pipeline, phase: containment, weight: 9, after: [find-affected-builds]}
+  - {id: rotate-build-secrets, name: Rotate build secrets, phase: eradication, weight: 9, after: [assess-secrets-exposure]}
+  - {id: rebuild-runners, name: Rebuild build runners from clean images, phase: eradication, weight: 3, after: [pause-releases]}
+  - {id: withdraw-artifacts, name: Withdraw published artifacts built with the package, phase: recovery, weight: 9, when: {fact: artifacts_published, equals: true}}
+  - {id: rebuild-artifacts, name: Rebuild and re-sign clean artifacts, phase: recovery, weight: 3, after: [rebuild-runners]}
+  - {id: write-review, name: Write the post-incident review, phase: post_incident, weight: 9}
