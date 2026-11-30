@@ -11,7 +11,9 @@ Mechanisms, the only sources of differences between conditions:
 
 * Gate (soft/hard): before a phase change the engine lists open critical
   steps; the team completes each with probability ``p_heed``. Hard gates
-  require completion or a skip approved by a second person.
+  require completion or a skip approved by a second person; the lead approves
+  with probability ``p_skip_approved`` (default 1.0, i.e. always) and a refused
+  skip means the step is done.
 * Graph (structured conditions): independent steps run in parallel on
   ``team_size`` workers; list formats run in list order on one worker.
 * Timeline: in manual conditions the team writes a hand-kept timeline with
@@ -80,6 +82,7 @@ class T2Params:
     approver_sigma: float = 0.7
     p_forget: float = 0.10
     p_heed: float = 0.9
+    p_skip_approved: float = 1.0  # hard gate: probability the lead approves a skip (review V-m13)
     team_size: int = 2
     log_drop: float = 0.2
     log_delay_median: float = 20.0
@@ -274,7 +277,11 @@ class _Run:
                 heeded.append(self.pb.step(sid))
             elif gate == "hard":
                 self.advance_to(self.clock.now() + _lognormal_ms(self.rng(f"approve/{sid}"), self.params.approver_median, self.params.approver_sigma))
-                self.engine.skip_step(sid, actor=RESPONDER, reason="team judged the step not feasible now", approved_by=APPROVER)
+                if self.rng(f"approve-ok/{sid}").random() < self.params.p_skip_approved:
+                    self.engine.skip_step(sid, actor=RESPONDER, reason="team judged the step not feasible now", approved_by=APPROVER)
+                else:
+                    self.engine.add_note(f"skip of {sid} refused by {APPROVER}; step will be done", actor=APPROVER)
+                    heeded.append(self.pb.step(sid))
         self._run_steps(heeded)
 
     def transition(self, target: Phase) -> None:
