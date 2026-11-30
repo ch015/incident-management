@@ -75,8 +75,8 @@ def load_config(path: Path) -> dict[str, Any]:
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if cfg.get("format") != FORMAT:
         raise ExperimentError(f"{path}: unknown experiment format")
-    if cfg.get("kind") not in ("t2", "exceptions", "custody"):
-        raise ExperimentError(f"{path}: kind must be t2, exceptions or custody")
+    if cfg.get("kind") not in ("t2", "t3a", "exceptions", "custody"):
+        raise ExperimentError(f"{path}: kind must be t2, t3a, exceptions or custody")
     return cfg
 
 
@@ -243,15 +243,31 @@ def _fmt(x: Any, pct: bool = False) -> str:
     return f"{100 * x:.1f}%" if pct else f"{x:.3g}" if isinstance(x, float) else str(x)
 
 
+T2_INTRO = [
+    "**Read this first.** T2 results are mechanical (DESIGN.md §7.1). The responder forgets a step with the same assumed",
+    "probability in every condition, so omission differences between gated and ungated conditions show what the gate",
+    "mechanism does to an assumed forgetting rate. They are **not** evidence for H1, which needs LLM (T3a) or human (T3b)",
+    "responders. Timeline differences show the effect of the assumed manual-logging parameters (H3 is a T2 hypothesis",
+    "within the swept ranges). No real model and no person took part.",
+]
+T3A_FIXTURE_INTRO = [
+    "**No real model results.** This run replayed recorded fixtures produced by a scripted stand-in",
+    "(`src/incman/llm/scripted.py`), not by a language model. It checks the T3a pipeline (loop, tools, gates, fixture",
+    "replay, budget, scoring) only. The numbers describe the stand-in's fixed policy and must not be read as findings.",
+]
+
+
 def _t2_report(cfg: dict[str, Any], summary: dict[str, Any]) -> str:
+    if summary["tier"] == "T2":
+        title, intro = "T2 rule-based responder", T2_INTRO
+    elif summary.get("real_model_results"):
+        title, intro = "T3a LLM responder", [f"Real provider run ({summary['provider']}, model {summary['model']}). Budget: see summary.json."]
+    else:
+        title, intro = "T3a responder loop, fixture replay", T3A_FIXTURE_INTRO
     lines = [
-        f"# {cfg['name']}: T2 rule-based responder (synthetic scenarios)",
+        f"# {cfg['name']}: {title} (synthetic scenarios)",
         "",
-        "**Read this first.** T2 results are mechanical (DESIGN.md §7.1). The responder forgets a step with the same assumed",
-        "probability in every condition, so omission differences between gated and ungated conditions show what the gate",
-        "mechanism does to an assumed forgetting rate. They are **not** evidence for H1, which needs LLM (T3a) or human (T3b)",
-        "responders. Timeline differences show the effect of the assumed manual-logging parameters (H3 is a T2 hypothesis",
-        "within the swept ranges). No real model and no person took part.",
+        *intro,
         "",
         f"Runs: {summary['runs']} of {summary['planned_runs']} planned ({'sample' if summary['sampled'] else 'full'}); "
         f"variants: {summary['variants']} from {len(summary['families'])} families; k = {summary['reps']}.",
@@ -283,6 +299,91 @@ def _t2_report(cfg: dict[str, Any], summary: dict[str, Any]) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# -- T3a (LLM responder) -------------------------------------------------------------
+def build_provider(cfg: dict[str, Any], root: Path, allow_real: bool):
+    from ..llm.provider import Budget, BudgetedProvider, CachingProvider, FixtureProvider
+
+    kind = cfg.get("provider", "fixture")
+    b = cfg.get("budget") or {}
+    required = ("max_calls", "max_input_tokens", "max_output_tokens", "max_cost_usd", "input_usd_per_mtok", "output_usd_per_mtok")
+    missing = [k for k in required if k not in b]
+    if missing:
+        raise ExperimentError(f"budget needs {missing}")
+    budget = Budget(**{k: b[k] for k in required})
+    if kind == "fixture":
+        inner = FixtureProvider(root / cfg["fixtures"])
+    elif kind == "anthropic":
+        if not allow_real:
+            raise ExperimentError("provider anthropic makes paid calls; pass --allow-real-llm and set INCMAN_LLM_ENABLE=1")
+        if b["input_usd_per_mtok"] <= 0 or b["output_usd_per_mtok"] <= 0 or b["max_cost_usd"] <= 0:
+            raise ExperimentError("a real provider needs positive prices and a positive cost cap")
+        from ..llm.real import AnthropicProvider
+
+        inner = AnthropicProvider()
+    else:
+        raise ExperimentError(f"unknown provider {kind!r}")
+    if cfg.get("cache_dir"):
+        inner = CachingProvider(inner, root / cfg["cache_dir"])
+    return BudgetedProvider(inner, budget), budget
+
+
+def run_t3a_experiment(cfg: dict[str, Any], root: Path, out: Path, sample: int | None, max_minutes: float, allow_real: bool) -> dict[str, Any]:
+    from ..llm.provider import BudgetExceeded
+    from ..llm.responder import run_llm, system_prompt
+
+    templates = load_all(root)
+    conditions = cfg.get("conditions", list(CONDITIONS))
+    reps = int(cfg.get("reps", 1))
+    variants = _variants(templates, cfg.get("split", "test"), cfg.get("families"))
+    if cfg.get("variant_indices") is not None:
+        variants = [(t, v) for t, v in variants if v["index"] in cfg["variant_indices"]]
+    provider, budget = build_provider(cfg, root, allow_real)
+    work = [(t, v, c, k) for (t, v) in variants for c in conditions for k in range(reps)]
+    total = len(work)
+    if sample is not None:
+        work = work[:sample]
+    started = time.perf_counter()
+    rows = []
+    stopped = None
+    for t, v, cond, k in work:
+        try:
+            rec = run_llm(v, cond, k, t.playbook, t.matchers, provider, model=cfg["model"], max_turns=int(cfg.get("max_turns", 40)), root=root)
+        except BudgetExceeded as exc:
+            stopped = f"budget: {exc}"
+            break
+        score = score_run(v, cond, CONDITIONS[cond]["timeline"] == "manual", rec.events, rec.trace, t.matchers, t.signal_matchers)
+        score.update({"rep": k, "point": {}, "turns": rec.turns, "events": len(rec.events), "log_head": rec.events[-1].hash})
+        rows.append(score)
+        if (time.perf_counter() - started) > max_minutes * 60:
+            raise Overtime(f"stopped after {len(rows)} runs: over {max_minutes} minutes")
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "runs.jsonl").open("w", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n")
+    _, prompt_sha = system_prompt(root)
+    summary = {
+        "experiment": cfg["name"],
+        "tier": "T3a",
+        "provider": cfg.get("provider", "fixture"),
+        "model": cfg["model"],
+        "real_model_results": cfg.get("provider", "fixture") != "fixture",
+        "system_prompt_sha256": prompt_sha,
+        "runs": len(rows),
+        "planned_runs": total,
+        "sampled": sample is not None,
+        "stopped": stopped,
+        "budget": budget.report(),
+        "conditions": conditions,
+        "reps": reps,
+        "variants": len(variants),
+        "families": sorted({v["family"] for _, v in variants}),
+        "points": [{"params": {}, **_summarise(rows, conditions, variants)}] if rows else [],
+    }
+    (out / "summary.json").write_text(_dump(summary), encoding="utf-8")
+    (out / "report.md").write_text(_t2_report(cfg, summary), encoding="utf-8")
+    return {"elapsed_s": time.perf_counter() - started, "runs": len(rows), "planned_runs": total, "summary": summary}
 
 
 # -- exceptions and custody -------------------------------------------------------
@@ -331,11 +432,13 @@ def run_exceptions_experiment(cfg: dict[str, Any], root: Path, out: Path, sample
     return {"elapsed_s": elapsed, "summary": res}
 
 
-def run(config_path: Path, out: Path, *, root: Path, sample: int | None = None, max_minutes: float = 30.0) -> dict[str, Any]:
+def run(config_path: Path, out: Path, *, root: Path, sample: int | None = None, max_minutes: float = 30.0, allow_real_llm: bool = False) -> dict[str, Any]:
     cfg = load_config(config_path)
     started_wall = time.time()
     if cfg["kind"] == "t2":
         result = run_t2_experiment(cfg, root, out, sample, max_minutes)
+    elif cfg["kind"] == "t3a":
+        result = run_t3a_experiment(cfg, root, out, sample, max_minutes, allow_real_llm)
     elif cfg["kind"] == "exceptions":
         result = run_exceptions_experiment(cfg, root, out, sample)
     else:

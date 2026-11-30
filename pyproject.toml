@@ -18,6 +18,11 @@ dependencies = [
     "rfc8785==0.1.4",
 ]
 
+[project.optional-dependencies]
+# Opt-in real LLM path only (T3a). Not needed for tests or samples, which use
+# recorded fixtures. Install with: uv sync --locked --extra llm
+llm = ["anthropic==2.14.0"]
+
 [project.scripts]
 incman = "incman.cli:main"
 

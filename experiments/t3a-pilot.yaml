@@ -1,0 +1,26 @@
+# T3a pipeline check (DESIGN.md §7.3). Default provider: offline fixture replay.
+# The fixture was recorded from a scripted stand-in, NOT from a language model
+# (scripts/record_llm_fixtures.py). There are no real model results in v0.2.
+#
+# Real run (opt-in, paid): copy this file, set provider: anthropic, a real model
+# ID, current prices with their lookup date, and caps; then
+#   INCMAN_LLM_ENABLE=1 ANTHROPIC_API_KEY=... uv run incman experiment run <file> --out results/... --allow-real-llm
+format: incman-experiment/v0
+kind: t3a
+name: t3a-pilot
+provider: fixture
+fixtures: tests/fixtures/llm/t3a-scripted.jsonl
+model: scripted-stand-in
+split: test
+families: [s01-phishing-mailbox, s08-lost-laptop]
+variant_indices: [5]
+conditions: [B0, B1, C1-soft, C1-hard, C2, C3-soft]
+reps: 1
+max_turns: 40
+budget:
+  max_calls: 400
+  max_input_tokens: 4000000
+  max_output_tokens: 400000
+  max_cost_usd: 0.0       # fixtures cost nothing; a real run must set a positive cap
+  input_usd_per_mtok: 0.0
+  output_usd_per_mtok: 0.0

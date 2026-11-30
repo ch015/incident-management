@@ -194,11 +194,17 @@ def cmd_experiment(args: argparse.Namespace) -> int:
     from .sim.experiment import run
 
     root = Path(args.root)
-    result = run(Path(args.config), Path(args.out), root=root, sample=args.sample, max_minutes=args.max_minutes)
+    result = run(Path(args.config), Path(args.out), root=root, sample=args.sample, max_minutes=args.max_minutes, allow_real_llm=args.allow_real_llm)
     m = result["manifest"]
     print(f"experiment {m['experiment']}: done in {m['elapsed_s']} s (python {m['python']})")
     if "runs" in result:
         print(f"runs: {result['runs']} of {result['planned_runs']} planned")
+        budget = result["summary"].get("budget")
+        if budget:
+            print(f"llm: provider {result['summary']['provider']}, model {result['summary']['model']}, real model results: {result['summary']['real_model_results']}")
+            print(f"llm calls {budget['calls']}, tokens in/out {budget['input_tokens']}/{budget['output_tokens']}, cost at configured prices ${budget['cost_usd_at_configured_prices']}")
+            if result["summary"].get("stopped"):
+                print(f"stopped: {result['summary']['stopped']}")
         if args.sample is not None and result["runs"]:
             est = result["elapsed_s"] / result["runs"] * result["planned_runs"]
             print(f"estimated full run: {est:.0f} s ({est / 60:.1f} min)")
@@ -301,6 +307,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--root", default=".", help="repository root holding specs/ (default: .)")
     p.add_argument("--sample", type=int, help="run only the first N work items and estimate the full run time")
     p.add_argument("--max-minutes", type=float, default=30.0, help="stop if the run takes longer (default: 30)")
+    p.add_argument("--allow-real-llm", action="store_true", help="permit provider: anthropic (also needs INCMAN_LLM_ENABLE=1 and the budget caps)")
     p.set_defaults(func=cmd_experiment)
 
     p = sub.add_parser("scenario", help="generate the public scenario variants")
