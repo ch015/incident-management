@@ -1,7 +1,8 @@
 """Command line interface: ``incman <command>``. See ``incman --help``.
 
 Exit codes: 0 OK, 1 verification FAILED (findings), 2 error (bad input,
-missing file, unexpected exception). Inspection commands open stores read-only.
+missing file, unexpected exception), 3 refused (gate, role, engine rule; v0.3).
+Inspection commands open stores read-only. Workspace commands live in cli_ws.py.
 """
 
 from __future__ import annotations
@@ -144,7 +145,32 @@ def cmd_export_log(args: argparse.Namespace) -> int:
 
 
 def cmd_playbook(args: argparse.Namespace) -> int:
-    pb = load_playbook(args.file)
+    if args.action == "list":
+        from .workspace.config import ConfigError, find_root
+        from .workspace.service import Workspace, bundled_playbook_dir
+
+        try:
+            ws = Workspace(find_root(args.ws))
+        except ConfigError:
+            found = {p.stem: p for p in sorted(bundled_playbook_dir().glob("*.yaml"))}
+            source = "bundled"
+        else:
+            with ws:
+                found = ws.playbook_files()
+            source = f"workspace {ws.root} (and bundled)"
+        print(f"playbooks ({source}):")
+        for pid, path in sorted(found.items()):
+            pb = load_playbook(path)
+            print(f"  {pb.id:<30} v{pb.version:<5} {len(pb.steps):>2} steps  {pb.name}")
+        return 0
+    if not args.file:
+        raise CliError(f"playbook {args.action} needs a file or a bundled playbook id")
+    path = Path(args.file)
+    if not path.exists() and not args.file.endswith((".yaml", ".yml")):
+        from .workspace.service import bundled_playbook_dir
+
+        path = bundled_playbook_dir() / f"{args.file}.yaml"
+    pb = load_playbook(path)
     if args.action == "validate":
         critical = sum(1 for s in pb.steps if s.critical)
         print(f"OK  {pb.id} v{pb.version}: {len(pb.steps)} steps, {critical} critical, sha256 {pb.sha256}")
@@ -153,6 +179,8 @@ def cmd_playbook(args: argparse.Namespace) -> int:
             after = f" after {', '.join(step.after)}" if step.after else ""
             when = f" when {step.when.fact}={step.when.equals!r}" if step.when else ""
             print(f"{i:2d}. [{step.phase.value}] w{step.weight} {step.id}: {step.name}{after}{when}")
+            for line in step.guidance:
+                print(f"      - {line}")
     return 0
 
 
@@ -294,9 +322,16 @@ def cmd_quality(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="incman", description="Research incident-management engine (v0.2).")
+    parser = argparse.ArgumentParser(
+        prog="incman",
+        description="Local incident case manager with a hash-chained log (v0.3), plus the research experiments of v0.1-v0.2.",
+        epilog="Exit codes: 0 OK, 1 check FAILED, 2 error, 3 refused (gate, role or engine rule). Start with: incman init DIR --user NAME",
+    )
     parser.add_argument("--version", action="version", version=f"incman {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+    from .cli_ws import register
+
+    register(sub)
 
     key_help = "hex HMAC key file for anchor M (default: $INCMAN_MAC_KEY if set)"
 
@@ -331,9 +366,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--case", required=True)
     p.set_defaults(func=cmd_export_log)
 
-    p = sub.add_parser("playbook", help="validate or show a YAML playbook")
-    p.add_argument("action", choices=("validate", "show"))
-    p.add_argument("file")
+    p = sub.add_parser("playbook", help="list playbooks, or validate or show one (file or bundled id)")
+    p.add_argument("action", choices=("list", "validate", "show"))
+    p.add_argument("file", nargs="?")
+    p.add_argument("--ws", help="workspace for list (default: $INCMAN_WORKSPACE or the current directory's)")
     p.set_defaults(func=cmd_playbook)
 
     p = sub.add_parser(
@@ -409,9 +445,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .case.engine import CaseError
+    from .workspace.config import ConfigError
+    from .workspace.service import GateRefused, PermissionDenied
+
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
+    except (GateRefused, PermissionDenied, CaseError) as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 3
+    except ConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 2
     except (CliError, PlaybookError, AnchorError, TamperError, StoreError, OSError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
