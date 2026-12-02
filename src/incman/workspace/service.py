@@ -180,6 +180,7 @@ class Workspace:
         self._clock = clock or wall_ms
         self._lock = threading.RLock()
         self._cache: dict[str, _Cached] = {}
+        self._pb_cache: dict[tuple[str, int, int], Playbook] = {}
         key = self._load_key()
         self.signer = HmacSigner(key) if key is not None else None
         self.store = EventStore(self.root / "cases.sqlite", mac=self.signer, shared=shared)
@@ -315,17 +316,29 @@ class Workspace:
         self.config = read_config(self.root)
 
     # -- playbooks -------------------------------------------------------------------------------
-    def playbook_files(self) -> dict[str, Path]:
-        """Playbook id -> file; workspace files override bundled ones with the same id."""
-        found: dict[str, Path] = {}
+    def playbooks(self) -> dict[str, tuple[Path, Playbook]]:
+        """Playbook id -> (file, parsed); workspace files override bundled ones with the same id.
+
+        Parsed playbooks are cached by (path, mtime, size), so listing them per
+        web request does not re-read YAML.
+        """
+        found: dict[str, tuple[Path, Playbook]] = {}
         for directory in (bundled_playbook_dir(), self.root / "playbooks"):
             for path in sorted(directory.glob("*.yaml")):
-                try:
-                    pb = parse_playbook_bytes(path.read_bytes(), str(path))
-                except PlaybookError:
-                    continue
-                found[pb.id] = path
+                st = path.stat()
+                key = (str(path), st.st_mtime_ns, st.st_size)
+                pb = self._pb_cache.get(key)
+                if pb is None:
+                    try:
+                        pb = parse_playbook_bytes(path.read_bytes(), str(path))
+                    except PlaybookError:
+                        continue
+                    self._pb_cache[key] = pb
+                found[pb.id] = (path, pb)
         return found
+
+    def playbook_files(self) -> dict[str, Path]:
+        return {pid: path for pid, (path, _) in self.playbooks().items()}
 
     def load_playbook(self, ref: str) -> tuple[Playbook, bytes]:
         """``ref`` is a playbook id from the workspace or bundle, or a path to a YAML file."""

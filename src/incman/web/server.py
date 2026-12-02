@@ -73,7 +73,8 @@ class Session:
 class App(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, root: Path, host: str, port: int) -> None:
+    def __init__(self, root: Path, host: str, port: int, *, quiet: bool = False) -> None:
+        self.quiet = quiet
         if host not in LOOPBACK:
             raise WorkspaceError(f"refusing to listen on {host}: the web UI binds to loopback only ({', '.join(LOOPBACK)})")
         self.ws = Workspace(root, shared=True)
@@ -104,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
     sys_version = ""
 
     def log_message(self, fmt: str, *args: Any) -> None:  # one line per request on stderr, no query strings
+        if self.server.quiet:
+            return
         sys.stderr.write(f"{self.log_date_time_string()} {self.command} {urlsplit(self.path).path} {args[1] if len(args) > 1 else ''}\n")
 
     # -- plumbing -------------------------------------------------------------------------
@@ -284,15 +287,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(404, str(exc))
 
     def _playbook_names(self) -> dict[str, str]:
-        from ..playbook.model import load_playbook
-
-        out = {}
-        for pid, path in self.server.ws.playbook_files().items():
-            try:
-                out[pid] = load_playbook(path).name
-            except Exception:  # noqa: BLE001
-                continue
-        return out
+        return {pid: pb.name for pid, (_, pb) in self.server.ws.playbooks().items()}
 
     # -- POST -------------------------------------------------------------------------------
     def do_POST(self) -> None:
@@ -430,8 +425,8 @@ class Handler(BaseHTTPRequestHandler):
         self._redirect("/", {"Set-Cookie": f"{COOKIE}={sid}; Path=/; HttpOnly; SameSite=Strict"})
 
 
-def make_server(root: Path, host: str = "127.0.0.1", port: int = 8765) -> App:
-    return App(Path(root), host, port)
+def make_server(root: Path, host: str = "127.0.0.1", port: int = 8765, *, quiet: bool = False) -> App:
+    return App(Path(root), host, port, quiet=quiet)
 
 
 def serve(root: Path, host: str = "127.0.0.1", port: int = 8765) -> int:
