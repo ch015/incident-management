@@ -1,0 +1,71 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: cloud-access-key-exposure
+name: Cloud access key exposure
+version: "1.0"
+description: >
+  A long-lived cloud access key or API token was published (for example in
+  a public repository, a build log or a container image) or is being used
+  from an unknown place.
+tags: [cloud, secrets, identity]
+references:
+  - NIST SP 800-61r3 (2025)
+steps:
+  - id: validate-exposure
+    name: Confirm the key is real and find where it was exposed and since when
+    phase: detection
+    weight: 3
+    guidance:
+      - Record the key ID only; never paste the secret into the case.
+  - id: identify-principal
+    name: Identify the identity behind the key and its permissions
+    phase: triage
+    weight: 9
+    after: [validate-exposure]
+  - id: set-severity
+    name: Set severity and name an incident lead
+    phase: triage
+    weight: 3
+    after: [validate-exposure]
+  - id: deactivate-key
+    name: Deactivate the key (do not delete it yet)
+    phase: containment
+    weight: 9
+    after: [identify-principal]
+    guidance:
+      - Deactivation keeps the key ID for log searches; delete after the review.
+  - id: preserve-audit-logs
+    name: Export the provider's audit logs for the key since the exposure time
+    phase: containment
+    weight: 9
+    after: [identify-principal]
+  - id: review-key-activity
+    name: Review every API call made with the key
+    phase: eradication
+    weight: 9
+    after: [preserve-audit-logs]
+    guidance:
+      - Set the fact key_used_by_attacker when calls come from unknown sources.
+  - id: remove-attacker-resources
+    name: Remove resources, users, keys and policies the attacker created
+    phase: eradication
+    weight: 9
+    when: {fact: key_used_by_attacker, equals: true}
+  - id: remove-secret-from-source
+    name: Remove the secret from the place it was exposed, including history
+    phase: eradication
+    weight: 3
+    after: [validate-exposure]
+  - id: issue-replacement
+    name: Issue a replacement credential with least privilege, preferably short-lived
+    phase: recovery
+    weight: 3
+    after: [deactivate-key]
+  - id: check-billing
+    name: Check billing for unexpected resource use
+    phase: recovery
+    weight: 3
+  - id: lessons-learned
+    name: Hold the review and record follow-up actions (secret scanning, key rotation)
+    phase: post_incident
+    weight: 9

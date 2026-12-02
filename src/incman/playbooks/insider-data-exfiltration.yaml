@@ -1,0 +1,60 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: insider-data-exfiltration
+name: Insider data exfiltration
+version: "1.0"
+description: >
+  An employee or contractor is suspected of copying data out of the
+  organisation without authorisation. Involves HR and legal early; keep
+  the circle of people informed small.
+tags: [insider, data-loss, legal]
+references:
+  - NIST SP 800-61r3 (2025)
+steps:
+  - id: validate-indicator
+    name: Validate the indicator (DLP alert, unusual transfer, report)
+    phase: detection
+    weight: 3
+  - id: involve-hr-legal
+    name: Involve HR and legal before any action that the person could notice
+    phase: triage
+    weight: 9
+    after: [validate-indicator]
+    guidance:
+      - Agree who may know about the case; record it as a note.
+  - id: scope-data
+    name: Identify what data was accessed or moved, and where it went
+    phase: triage
+    weight: 9
+    after: [validate-indicator]
+  - id: preserve-records
+    name: Preserve access logs, transfer logs and device data under legal hold
+    phase: containment
+    weight: 9
+    after: [involve-hr-legal]
+    guidance:
+      - Register exports in the evidence store and transfer custody explicitly.
+  - id: limit-access
+    name: Limit the person's access in line with the HR and legal decision
+    phase: containment
+    weight: 9
+    after: [involve-hr-legal, scope-data]
+  - id: request-return
+    name: Request return or deletion of the data where legally possible
+    phase: eradication
+    weight: 3
+    after: [scope-data]
+  - id: close-channel
+    name: Close the exfiltration channel for everyone if it was a control gap
+    phase: eradication
+    weight: 3
+    after: [scope-data]
+  - id: assess-notification
+    name: Decide whether personal or contractual data requires notification
+    phase: recovery
+    weight: 9
+    after: [scope-data]
+  - id: lessons-learned
+    name: Hold a restricted review and record follow-up actions with owners
+    phase: post_incident
+    weight: 9

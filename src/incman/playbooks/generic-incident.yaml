@@ -1,0 +1,18 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: generic-incident
+name: Generic incident
+version: "1.0"
+description: Minimal life-cycle for incidents no other playbook fits.
+tags: [generic]
+references:
+  - NIST SP 800-61r3 (2025)
+steps:
+  - {id: validate, name: Validate the report or alert, phase: detection, weight: 3}
+  - {id: scope, name: Determine scope and impact, phase: triage, weight: 9, after: [validate]}
+  - {id: name-lead, name: Name an incident lead and set severity, phase: triage, weight: 3, after: [validate]}
+  - {id: preserve-evidence, name: Preserve evidence before changing systems, phase: containment, weight: 9, after: [scope]}
+  - {id: contain, name: Contain the incident, phase: containment, weight: 9, after: [scope]}
+  - {id: eradicate, name: Remove the cause, phase: eradication, weight: 9, after: [contain]}
+  - {id: recover, name: Restore normal operation, phase: recovery, weight: 3, after: [eradicate]}
+  - {id: lessons-learned, name: Hold the review and record follow-up actions, phase: post_incident, weight: 9}

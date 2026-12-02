@@ -1,0 +1,75 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: web-shell
+name: Web shell on an internet-facing server
+version: "1.0"
+description: >
+  A script that gives remote command execution was found on a web server,
+  or web server processes are starting shells.
+tags: [web, server, initial-access]
+references:
+  - NIST SP 800-61r3 (2025)
+  - CISA Federal Government Cybersecurity Incident and Vulnerability Response Playbooks (2021)
+steps:
+  - id: confirm-web-shell
+    name: Confirm the file or process behaviour is a web shell
+    phase: detection
+    weight: 3
+  - id: preserve-server-state
+    name: Copy the shell file, web and application logs and a disk image
+    phase: triage
+    weight: 9
+    after: [confirm-web-shell]
+    guidance:
+      - Register each copy in the evidence store before anything is deleted.
+  - id: find-entry-point
+    name: Find the vulnerability or upload path used to plant it
+    phase: triage
+    weight: 9
+    after: [confirm-web-shell]
+  - id: set-severity
+    name: Set severity and name an incident lead
+    phase: triage
+    weight: 3
+    after: [confirm-web-shell]
+  - id: restrict-access
+    name: Block access to the shell path and the attacker's sources
+    phase: containment
+    weight: 9
+    after: [preserve-server-state]
+  - id: check-lateral-movement
+    name: Check for commands run through the shell and access to other systems
+    phase: containment
+    weight: 9
+    after: [preserve-server-state]
+    guidance:
+      - Set the fact lateral_movement when the attacker reached other hosts.
+  - id: rotate-server-secrets
+    name: Rotate credentials and keys readable by the web server account
+    phase: containment
+    weight: 9
+    after: [check-lateral-movement]
+  - id: patch-entry-point
+    name: Fix the vulnerability or close the upload path
+    phase: eradication
+    weight: 9
+    after: [find-entry-point]
+  - id: remove-shells
+    name: Remove every web shell and attacker file after hunting for others
+    phase: eradication
+    weight: 9
+    after: [preserve-server-state]
+  - id: open-related-case
+    name: Open or link a case for each other host the attacker reached
+    phase: eradication
+    weight: 9
+    when: {fact: lateral_movement, equals: true}
+  - id: redeploy-clean
+    name: Redeploy the application from a known-good build
+    phase: recovery
+    weight: 3
+    after: [patch-entry-point, remove-shells]
+  - id: lessons-learned
+    name: Hold the review and record follow-up actions with owners
+    phase: post_incident
+    weight: 9

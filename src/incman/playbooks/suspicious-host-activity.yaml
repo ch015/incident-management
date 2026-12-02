@@ -1,0 +1,64 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: suspicious-host-activity
+name: Suspicious activity on a host (detection rule hits)
+version: "1.0"
+description: >
+  One or more detection rules (for example Sigma rules run over Windows
+  event logs) fired on a host. Decide whether it is malicious, then contain
+  and clean the host. Use a more specific playbook once the type is known.
+tags: [endpoint, sigma, triage]
+references:
+  - NIST SP 800-61r3 (2025)
+steps:
+  - id: review-detections
+    name: Review the detections and the source events behind them
+    phase: detection
+    weight: 3
+    guidance:
+      - Keep the detection output file and the source log in the evidence store.
+  - id: decide-true-positive
+    name: Decide true or false positive and record why
+    phase: triage
+    weight: 9
+    after: [review-detections]
+    guidance:
+      - For a false positive, record the tuning request and close from post_incident.
+  - id: scope-hosts-accounts
+    name: List affected hosts and accounts
+    phase: triage
+    weight: 9
+    after: [review-detections]
+  - id: isolate-host
+    name: Isolate affected hosts
+    phase: containment
+    weight: 9
+    after: [decide-true-positive]
+  - id: collect-triage-data
+    name: Collect triage data (memory, event logs, autoruns) from affected hosts
+    phase: containment
+    weight: 9
+    after: [scope-hosts-accounts]
+  - id: reset-used-accounts
+    name: Reset accounts that were used on affected hosts during the activity
+    phase: containment
+    weight: 3
+    after: [scope-hosts-accounts]
+  - id: remove-malicious-artifacts
+    name: Remove malicious files, persistence and accounts
+    phase: eradication
+    weight: 9
+    after: [collect-triage-data]
+  - id: restore-host
+    name: Return the host to service or rebuild it
+    phase: recovery
+    weight: 3
+    after: [remove-malicious-artifacts]
+  - id: tune-detections
+    name: Record detection tuning or new detections
+    phase: post_incident
+    weight: 3
+  - id: lessons-learned
+    name: Hold the review and record follow-up actions with owners
+    phase: post_incident
+    weight: 9

@@ -1,0 +1,95 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: phishing-account-compromise
+name: Phishing and account compromise
+version: "1.0"
+description: >
+  A user reported or a control detected a phishing message. Covers the
+  message itself, any credentials entered or attachments opened, and a
+  possible takeover of the mailbox or account.
+tags: [phishing, email, identity]
+references:
+  - NIST SP 800-61r3 (2025)
+  - CISA Federal Government Cybersecurity Incident and Vulnerability Response Playbooks (2021)
+steps:
+  - id: validate-report
+    name: Validate the report and keep the original message
+    phase: detection
+    weight: 3
+    guidance:
+      - Get the message as an attachment with full headers, not a forward of the text.
+      - Record sender, reply-to, subject, links and attachment hashes as observables.
+  - id: find-recipients
+    name: Find every recipient of the same campaign
+    phase: triage
+    weight: 9
+    after: [validate-report]
+    guidance:
+      - Search mail logs by sender, subject, link domain and attachment hash.
+      - Note who clicked, who replied and who entered credentials if logs show it.
+  - id: set-severity
+    name: Set severity and name an incident lead
+    phase: triage
+    weight: 3
+    after: [validate-report]
+    guidance:
+      - Set the fact credentials_entered or attachment_opened when evidence shows it.
+  - id: purge-messages
+    name: Remove the message from all mailboxes
+    phase: containment
+    weight: 9
+    after: [find-recipients]
+    guidance:
+      - Keep one copy in the evidence store before purging.
+  - id: block-indicators
+    name: Block sender, link domains and attachment hashes
+    phase: containment
+    weight: 3
+    after: [find-recipients]
+  - id: reset-exposed-credentials
+    name: Reset passwords and revoke sessions of users who entered credentials
+    phase: containment
+    weight: 9
+    after: [find-recipients]
+    when: {fact: credentials_entered, equals: true}
+    guidance:
+      - Revoke refresh tokens and app passwords, not only the password.
+      - Check whether MFA methods were added or changed by the attacker.
+  - id: isolate-endpoints
+    name: Isolate endpoints where the attachment ran
+    phase: containment
+    weight: 9
+    after: [find-recipients]
+    when: {fact: attachment_opened, equals: true}
+  - id: check-mailbox-rules
+    name: Check forwarding, inbox rules and delegated access on affected mailboxes
+    phase: eradication
+    weight: 9
+    after: [find-recipients]
+    guidance:
+      - Export the rules as evidence before removing attacker-created ones.
+  - id: review-sign-ins
+    name: Review sign-in logs of affected accounts for attacker access
+    phase: eradication
+    weight: 9
+    after: [find-recipients]
+    guidance:
+      - Look for new locations, new devices and legacy protocols since the message arrived.
+  - id: restore-accounts
+    name: Return affected accounts to normal use
+    phase: recovery
+    weight: 3
+    after: [check-mailbox-rules, review-sign-ins]
+  - id: notify-users
+    name: Tell affected users what happened and what to watch for
+    phase: recovery
+    weight: 3
+  - id: assess-data-access
+    name: Decide whether personal or regulated data was exposed and whether notification is required
+    phase: post_incident
+    weight: 9
+    after: [review-sign-ins]
+  - id: lessons-learned
+    name: Hold the review and record follow-up actions with owners
+    phase: post_incident
+    weight: 9

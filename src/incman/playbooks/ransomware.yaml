@@ -1,0 +1,103 @@
+# incman bundled playbook. Own wording; see README.md in this directory for sources.
+format: incman-playbook/v0
+id: ransomware
+name: Ransomware
+version: "1.0"
+description: >
+  Files are being or have been encrypted, or a ransom note appeared. The
+  first containment steps are time critical; evidence of how the attacker
+  got in must be kept before systems are rebuilt.
+tags: [ransomware, malware, availability]
+references:
+  - NIST SP 800-61r3 (2025)
+  - CISA #StopRansomware Guide (2023), Part 2 response checklist
+steps:
+  - id: confirm-encryption
+    name: Confirm encryption activity and record the first affected systems
+    phase: detection
+    weight: 3
+    guidance:
+      - Photograph or copy the ransom note; record the file extension used.
+  - id: isolate-affected
+    name: Disconnect affected systems from the network without powering them off
+    phase: triage
+    weight: 9
+    after: [confirm-encryption]
+    guidance:
+      - Powering off can destroy memory evidence; unplug or isolate at the switch or EDR instead.
+  - id: declare-incident
+    name: Declare the incident, name a lead and open the communication channel out of band
+    phase: triage
+    weight: 9
+    after: [confirm-encryption]
+    guidance:
+      - Assume the attacker can read corporate email and chat.
+  - id: scope-spread
+    name: Identify all affected hosts, accounts and shares
+    phase: triage
+    weight: 9
+    after: [isolate-affected]
+  - id: protect-backups
+    name: Take backups offline and check that they are intact
+    phase: containment
+    weight: 9
+    after: [declare-incident]
+    guidance:
+      - Set the fact backups_usable to true or false when known.
+  - id: preserve-evidence
+    name: Capture memory and disk images of a representative affected host
+    phase: containment
+    weight: 9
+    after: [isolate-affected]
+    guidance:
+      - Register each image in the evidence store with its hash.
+  - id: disable-compromised-accounts
+    name: Disable or reset accounts used by the attacker, including service accounts
+    phase: containment
+    weight: 9
+    after: [scope-spread]
+  - id: check-exfiltration
+    name: Look for signs of data theft before encryption
+    phase: containment
+    weight: 3
+    after: [scope-spread]
+    guidance:
+      - Large outbound transfers, archive tools and cloud storage clients are common signs.
+      - Set the fact data_exfiltrated when evidence shows it.
+  - id: find-initial-access
+    name: Find the initial access path and close it
+    phase: eradication
+    weight: 9
+    after: [preserve-evidence]
+  - id: remove-persistence
+    name: Remove attacker tools, scheduled tasks, services and new accounts
+    phase: eradication
+    weight: 9
+    after: [scope-spread]
+  - id: rebuild-without-backups
+    name: Rebuild affected systems from known-good media
+    phase: recovery
+    weight: 9
+    when: {fact: backups_usable, equals: false}
+  - id: restore-from-backups
+    name: Restore from verified backups in priority order
+    phase: recovery
+    weight: 9
+    when: {fact: backups_usable, equals: true}
+  - id: monitor-reinfection
+    name: Monitor restored systems for signs of reinfection
+    phase: recovery
+    weight: 3
+  - id: regulatory-notification
+    name: Decide on legal, regulatory and customer notification for stolen data
+    phase: post_incident
+    weight: 9
+    when: {fact: data_exfiltrated, equals: true}
+  - id: report-to-authorities
+    name: Decide whether to report to law enforcement or the national CERT
+    phase: post_incident
+    weight: 3
+  - id: lessons-learned
+    name: Hold the review and record follow-up actions with owners
+    phase: post_incident
+    weight: 9
