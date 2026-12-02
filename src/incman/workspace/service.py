@@ -1,4 +1,4 @@
-"""Workspace service: the user path on top of the research engine (v0.3, DESIGN.md §15).
+"""Workspace service: the user path on top of the research engine (v0.3, DESIGN.md §8.6).
 
 Layout of a workspace directory::
 
@@ -21,6 +21,7 @@ verification replay it; the index only serves lists.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -36,7 +37,7 @@ from typing import Any
 from ..case.engine import CaseEngine, CaseError
 from ..case.phases import PHASES, Phase
 from ..case.state import CaseState, apply, replay
-from ..core.anchor import HmacSigner, parse_hex_key, read_anchors
+from ..core.anchor import AnchorRecord, HmacSigner, parse_hex_key
 from ..core.canon import canonical_bytes
 from ..core.clock import VirtualClock
 from ..core.event import Event
@@ -813,12 +814,35 @@ class Workspace:
         self._mutate(case_id, actor, "responder", fn)
 
     # -- verification -------------------------------------------------------------------------------------------
-    def verify_case(self, case_id: str, *, check_evidence: bool = True) -> tuple[VerifyReport, str]:
+    def read_anchor_lines(self, case_id: str | None = None) -> dict[str, list[AnchorRecord]]:
+        """Anchor lines grouped by case, read from disk on every call (never cached, so a
+        rewritten anchor file is always seen). With ``case_id`` only lines that mention it
+        are parsed, which keeps single-case checks fast in a large workspace."""
+        out: dict[str, list[AnchorRecord]] = {}
+        if not self.anchor_path.exists():
+            return out
+        with self.anchor_path.open("r", encoding="utf-8") as fh:
+            for lineno, line in enumerate(fh, start=1):
+                if not line.strip() or (case_id is not None and case_id not in line):
+                    continue
+                try:
+                    d = json.loads(line)
+                    rec = AnchorRecord(d["case_id"], d["seq"], d["count"], d["hash"], d["record_time"], lineno, d.get("anchored_at"))
+                except (ValueError, KeyError, TypeError) as exc:
+                    raise WorkspaceError(f"{self.anchor_path}:{lineno}: malformed anchor line") from exc
+                if case_id is None or rec.case_id == case_id:
+                    out.setdefault(rec.case_id, []).append(rec)
+        return out
+
+    def verify_case(
+        self, case_id: str, *, check_evidence: bool = True, anchors: list[AnchorRecord] | None = None
+    ) -> tuple[VerifyReport, str]:
         with self._lock:
             records = self.store.raw_records(case_id)
         if not records:
             raise WorkspaceError(f"no case {case_id!r}")
-        anchors = read_anchors(self.anchor_path, case_id) if self.anchor_path.exists() else []
+        if anchors is None:
+            anchors = self.read_anchor_lines(case_id).get(case_id, [])
         report = verify_records(case_id, records, anchors=anchors, signer=self.signer, evidence=self.evidence if check_evidence else None)
         note = "replay skipped: malformed records"
         if not any(f.code in ("malformed", "not_canonical") for f in report.findings):
@@ -830,7 +854,8 @@ class Workspace:
         return report, note
 
     def verify_all(self, *, check_evidence: bool = True) -> list[tuple[str, VerifyReport, str]]:
-        return [(cid, *self.verify_case(cid, check_evidence=check_evidence)) for cid in self.case_ids()]
+        anchors = self.read_anchor_lines()  # one pass over the anchor file for every case
+        return [(cid, *self.verify_case(cid, check_evidence=check_evidence, anchors=anchors.get(cid, []))) for cid in self.case_ids()]
 
 
 def _alert_summary(a: Any) -> str:

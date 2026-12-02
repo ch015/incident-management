@@ -262,3 +262,20 @@ def test_config_errors(tmp_path):
     (tmp_path / "incman-workspace.json").write_text(json.dumps({"format": "incman-workspace/v1", "name": "x", "created_at": 1, "users": [{"id": "Bad Id", "name": "x", "role": "lead", "token_sha256": "0"}]}))
     with pytest.raises(ConfigError, match="invalid user id"):
         Workspace(tmp_path)
+
+
+def test_anchor_file_rewritten_in_place_is_seen(ws):
+    """Verification reads the anchor file every time; nothing from an earlier read is reused."""
+    cid = ws.open_case(title="x", actor="lead")
+    other = ws.open_case(title="y", actor="lead")
+    ws.add_note(cid, "n", actor="lead")
+    assert ws.verify_case(cid)[0].ok
+    text = ws.anchor_path.read_text()
+    lines = text.splitlines()
+    i = max(n for n, line in enumerate(lines) if f'"case_id":"{cid}"' in line)
+    h = lines[i].split('"hash":"')[1][:64]
+    lines[i] = lines[i].replace(h, h[::-1])
+    ws.anchor_path.write_text("\n".join(lines) + "\n")
+    assert [f.code for f in ws.verify_case(cid)[0].findings] == ["anchor_mismatch"]
+    by_case = {c: r.ok for c, r, _ in ws.verify_all()}
+    assert by_case == {cid: False, other: True}
