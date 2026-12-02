@@ -11,7 +11,8 @@ Security model (see SECURITY.md):
   renewed at login, expired after 8 idle hours or at logout.
 * Every POST needs the session's CSRF token in the form, and an ``Origin``
   (when the browser sends one) equal to the server's own origin.
-* Login failures are rate limited per user id (5 per 5 minutes).
+* Wrong tokens are throttled per user id (after 5 in 5 minutes: 429), but the
+  right token always logs in, so wrong guesses cannot lock a user out.
 * Responses carry a strict CSP (no inline script), ``X-Frame-Options: DENY``,
   ``nosniff``, ``no-referrer`` and ``no-store``. Evidence downloads are
   ``application/octet-stream`` attachments.
@@ -23,10 +24,10 @@ to sniff loopback traffic on some systems; use it on a single-user machine.
 
 from __future__ import annotations
 
-import email.parser
-import email.policy
 import json
+import re
 import secrets
+import shutil
 import socket
 import sys
 import tempfile
@@ -45,11 +46,13 @@ from ..case.engine import CaseError
 from ..workspace.config import ConfigError, read_config
 from ..workspace.service import GateRefused, PermissionDenied, Workspace, WorkspaceError, parse_fact_value
 from . import pages
+from .multipart import MultipartError, boundary_of, parse_multipart
 
 LOOPBACK = ("127.0.0.1", "::1", "localhost")
 SESSION_IDLE_S = 8 * 3600
 FORM_LIMIT = 1 << 20
 LOGIN_WINDOW_S, LOGIN_MAX_FAIL = 300, 5
+LOGIN_TRACKED_MAX = 1024  # user ids with recent failures kept in memory
 COOKIE = "incman_session"
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -118,6 +121,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def _send_file(self, path: Path, ctype: str, headers: dict[str, str]) -> None:
+        """Stream a file in chunks; HEAD sends the headers only (review V3-m3)."""
+        size = path.stat().st_size
+        self.send_response(200)
+        for k, v in {**SECURITY_HEADERS, "Content-Type": ctype, "Content-Length": str(size), **headers}.items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            with path.open("rb") as fh:
+                shutil.copyfileobj(fh, self.wfile, 1 << 16)
+
     def _html(self, text: str, status: int = 200, headers: dict[str, str] | None = None) -> None:
         self._send(status, text.encode("utf-8"), headers=headers)
 
@@ -133,7 +147,9 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
-    def _session(self) -> tuple[str, Session] | None:
+    def _session(self, *, touch: bool = True) -> tuple[str, Session] | None:
+        """The caller's session. ``touch=False`` (background polling) does not count as
+        activity, so an open tab does not keep a session alive past the idle limit (V3-m12)."""
         raw = self.headers.get("Cookie")
         if not raw:
             return None
@@ -159,44 +175,39 @@ class Handler(BaseHTTPRequestHandler):
             if user is None or user.disabled:
                 del self.server.sessions[sid]
                 return None
-            sess.last = time.monotonic()
+            if touch:
+                sess.last = time.monotonic()
             return sid, sess
 
     def _role(self, sess: Session) -> str:
         return self.server.ws.config.user(sess.user).role
 
-    def _read_body(self, limit: int) -> bytes:
+    def _content_length(self, limit: int) -> int:
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
             raise WorkspaceError("Content-Length required") from None
         if length < 0 or length > limit:
             raise WorkspaceError(f"request body of {length} bytes is above the limit of {limit}")
-        return self.rfile.read(length)
+        return length
 
-    def _form(self) -> tuple[dict[str, str], dict[str, tuple[str, bytes]]]:
+    def _form(self, tmpdir: str | None = None) -> tuple[dict[str, str], dict[str, tuple[str, Path]]]:
+        """Form fields, and uploaded files as ``name -> (clean file name, temporary path)``.
+
+        Multipart bodies are streamed to files in ``tmpdir`` and never held in
+        memory (review V3-m3); the browser's file name is cleaned and used only
+        as a label (V3-m4).
+        """
         ctype = self.headers.get("Content-Type", "")
         if ctype.startswith("multipart/form-data"):
-            body = self._read_body(self.server.ws.config.max_upload_bytes + FORM_LIMIT)
-            msg = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
-                f"Content-Type: {ctype}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1") + body
-            )
-            fields: dict[str, str] = {}
-            uploads: dict[str, tuple[str, bytes]] = {}
-            if not msg.is_multipart():
-                raise WorkspaceError("malformed multipart body")
-            for part in msg.iter_parts():
-                name = part.get_param("name", header="content-disposition")
-                if not name:
-                    continue
-                filename = part.get_filename()
-                payload = part.get_payload(decode=True) or b""
-                if filename is not None:
-                    uploads[name] = (Path(filename).name or "upload", payload)
-                else:
-                    fields[name] = payload.decode("utf-8", "replace")
-            return fields, uploads
-        body = self._read_body(FORM_LIMIT)
+            length = self._content_length(self.server.ws.config.max_upload_bytes + FORM_LIMIT)
+            if tmpdir is None:
+                raise WorkspaceError("uploads are not accepted here")
+            try:
+                return parse_multipart(self.rfile, length, boundary_of(ctype), tmpdir, field_limit=FORM_LIMIT)
+            except MultipartError as exc:
+                raise WorkspaceError(f"malformed upload: {exc}") from exc
+        body = self.rfile.read(self._content_length(FORM_LIMIT))
         return {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True).items()}, {}
 
     def _same_origin(self) -> bool:
@@ -223,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, data, "text/css; charset=utf-8" if name.endswith(".css") else "text/javascript; charset=utf-8")
         if path == "/login":
             return self._html(pages.login_page())
-        found = self._session()
+        found = self._session(touch=not path.endswith("/head"))
         if found is None:
             return self._redirect("/login")
         _, sess = found
@@ -280,8 +291,8 @@ class Handler(BaseHTTPRequestHandler):
                     p, item = ws.evidence_path(cid, segs[3])
                     if not p.is_file():
                         return self._error(404, "evidence bytes are missing from the store")
-                    return self._send(200, p.read_bytes(), "application/octet-stream",
-                                      headers={"Content-Disposition": f"attachment; filename=\"{segs[3]}-{item['sha256'][:12]}.bin\""})
+                    return self._send_file(p, "application/octet-stream",
+                                           {"Content-Disposition": f"attachment; filename=\"{pages.u(segs[3])}-{item['sha256'][:12]}.bin\""})
             return self._error(404, "not found")
         except WorkspaceError as exc:
             return self._error(404, str(exc))
@@ -302,8 +313,12 @@ class Handler(BaseHTTPRequestHandler):
         if found is None:
             return self._error(403, "not logged in")
         sid, sess = found
+        with tempfile.TemporaryDirectory(prefix="incman-upload-") as tmp:
+            self._post(path, sid, sess, tmp)
+
+    def _post(self, path: str, sid: str, sess: Session, tmp: str) -> None:
         try:
-            fields, uploads = self._form()
+            fields, uploads = self._form(tmp)
         except WorkspaceError as exc:
             self.close_connection = True  # the unread body is still on the socket
             return self._send(413, pages.layout("Too large", f"<h1>413</h1><p>{pages.esc(exc)}</p>").encode(), headers={"Connection": "close"})
@@ -323,16 +338,18 @@ class Handler(BaseHTTPRequestHandler):
                 sess.flash.append(("ok", f"opened {cid}"))
                 return self._redirect(f"/cases/{pages.u(cid)}")
             if path == "/import":
-                name, data = uploads.get("file", ("", b""))
-                if not data:
+                name, upload = uploads.get("file", ("", None))
+                if upload is None or upload.stat().st_size == 0:
                     raise WorkspaceError("choose a file to import")
-                with tempfile.TemporaryDirectory() as tmp:
-                    target = Path(tmp) / (name or "alerts")
-                    target.write_bytes(data)
-                    r = ws.import_alerts(target, actor=user, group_by=fields.get("group_by", "none"), playbook=fields.get("playbook") or None,
-                                         min_level=fields.get("min_level") or None)
+                named = upload.with_name(f"named-{upload.name}")
+                named.mkdir()
+                target = named / name  # keeps the original name for the evidence record
+                upload.rename(target)
+                r = ws.import_alerts(target, actor=user, group_by=fields.get("group_by", "none"), playbook=fields.get("playbook") or None,
+                                     min_level=fields.get("min_level") or None)
                 sess.flash.append(("ok" if not r.errors else "error",
-                                   f"{r.records} records: {r.imported} imported into {len(r.cases)} case(s), {r.duplicates} duplicates, {len(r.errors)} rejected"
+                                   f"{r.records} records: {r.imported} imported into {len(r.cases)} case(s), "
+                                   f"{r.already_imported} imported before, {r.duplicates_in_file} repeated in the file, {len(r.errors)} rejected"
                                    + (f" (first: line {r.errors[0][0]}: {r.errors[0][1]})" if r.errors else "")))
                 if len(r.cases) == 1:
                     return self._redirect(f"/cases/{pages.u(next(iter(r.cases)))}")
@@ -350,7 +367,7 @@ class Handler(BaseHTTPRequestHandler):
             sess.flash.append(("error", str(exc)))
         return self._redirect(back)
 
-    def _action(self, ws: Workspace, cid: str, user: str, f: dict[str, str], uploads: dict[str, tuple[str, bytes]], sess: Session) -> None:
+    def _action(self, ws: Workspace, cid: str, user: str, f: dict[str, str], uploads: dict[str, tuple[str, Path]], sess: Session) -> None:
         op = f.get("op", "")
         step = f.get("step", "")
         if op == "step_done":
@@ -363,6 +380,8 @@ class Handler(BaseHTTPRequestHandler):
             sess.flash.append(("ok", f"skip of {step} requested; a lead other than you must approve"))
         elif op == "skip_approve":
             ws.approve_skip(cid, step, actor=user)
+        elif op == "skip_withdraw":
+            ws.withdraw_skip(cid, step, actor=user)
         elif op == "skip_reject":
             ws.reject_skip(cid, step, actor=user, reason=f.get("reason", ""))
         elif op == "phase":
@@ -377,7 +396,9 @@ class Handler(BaseHTTPRequestHandler):
             if at:
                 from ..alerts.parse import parse_time
 
-                when, _ = parse_time(at if at.endswith("Z") else at + "Z")
+                # datetime-local sends no zone: read it as UTC; typed offsets (+09:00, Z) are kept (N5)
+                has_zone = at.endswith(("Z", "z")) or bool(re.search(r"[+-]\d{2}:?\d{2}$", at))
+                when, _ = parse_time(at if has_zone else at + "Z")
             ws.add_note(cid, f.get("text", ""), actor=user, event_time=when)
         elif op == "observable":
             ws.add_observable(cid, f.get("kind", ""), f.get("value", ""), actor=user)
@@ -386,13 +407,10 @@ class Handler(BaseHTTPRequestHandler):
         elif op == "assign":
             ws.assign_case(cid, f.get("assignee", ""), actor=user)
         elif op == "evidence_add":
-            name, data = uploads.get("file", ("", b""))
-            if not name:
+            name, upload = uploads.get("file", ("", None))
+            if upload is None:
                 raise WorkspaceError("choose a file")
-            with tempfile.TemporaryDirectory() as tmp:
-                target = Path(tmp) / name
-                target.write_bytes(data)
-                ev = ws.add_evidence(cid, target, actor=user, description=f.get("description", ""), filename=name)
+            ev = ws.add_evidence(cid, upload, actor=user, description=f.get("description", ""), filename=name)
             sess.flash.append(("ok", f"evidence {ev.payload['evidence_id']} sha256 {ev.payload['sha256']}"))
         elif op == "evidence_transfer":
             ws.transfer_evidence(cid, f.get("evidence_id", ""), to=f.get("to", ""), actor=user, reason=f.get("reason", ""))
@@ -404,22 +422,31 @@ class Handler(BaseHTTPRequestHandler):
             fields, _ = self._form()
         except WorkspaceError as exc:
             return self._error(413, str(exc))
-        user_id, token = fields.get("user", "").strip(), fields.get("token", "").strip()
+        user_id, token = fields.get("user", "").strip()[:64], fields.get("token", "").strip()
         now = time.monotonic()
         with self.server.lock:
-            fails = [t for t in self.server.login_failures.get(user_id, []) if now - t < LOGIN_WINDOW_S]
-            self.server.login_failures[user_id] = fails
-            if len(fails) >= LOGIN_MAX_FAIL:
-                return self._html(pages.login_page("too many failed attempts; wait a few minutes"), 429)
             self.server.refresh_config()
             try:
-                user = self.server.ws.config.user(user_id)
-                ok = user.check_token(token)
+                ok = self.server.ws.config.user(user_id).check_token(token)
             except ConfigError:
                 ok = False
+            failures = self.server.login_failures
+            fails = [t for t in failures.get(user_id, []) if now - t < LOGIN_WINDOW_S]
             if not ok:
+                # Wrong tokens are throttled per user id, but the right token always works:
+                # someone who guesses wrong cannot lock the real user out (review V3-m6).
+                # Tokens have 256 random bits, so the throttle only slows noise down.
                 fails.append(now)
+                failures[user_id] = fails
+                if len(failures) > LOGIN_TRACKED_MAX:
+                    for key in [k for k, v in failures.items() if not v or now - v[-1] >= LOGIN_WINDOW_S]:
+                        del failures[key]
+                    while len(failures) > LOGIN_TRACKED_MAX:
+                        failures.pop(next(iter(failures)))
+                if len(fails) > LOGIN_MAX_FAIL:
+                    return self._html(pages.login_page("too many failed attempts; wait a few minutes"), 429)
                 return self._html(pages.login_page("unknown user or wrong token"), 403)
+            failures.pop(user_id, None)
             sid = secrets.token_urlsafe(32)
             self.server.sessions[sid] = Session(user_id)
         self._redirect("/", {"Set-Cookie": f"{COOKIE}={sid}; Path=/; HttpOnly; SameSite=Strict"})

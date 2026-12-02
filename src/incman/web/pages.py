@@ -167,6 +167,8 @@ def case_page(v: CaseView, *, user: str, role: str, csrf: str, users: list[str],
                 if r["skip_request"]:
                     req = r["skip_request"]
                     info += f" <strong>skip requested by {esc(req['actor'])}: {esc(req['reason'])}</strong>"
+                    if req["actor"] == user:
+                        actions += form("skip_withdraw", f"<input type=\"hidden\" name=\"step\" value=\"{esc(r['id'])}\">", "Withdraw request")
                     if is_lead and req["actor"] != user:
                         actions += form("skip_approve", f"<input type=\"hidden\" name=\"step\" value=\"{esc(r['id'])}\">", "Approve skip")
                         actions += form("skip_reject", f"<input type=\"hidden\" name=\"step\" value=\"{esc(r['id'])}\"><input type=\"text\" name=\"reason\" placeholder=\"why\" size=\"12\">", "Reject", "danger")

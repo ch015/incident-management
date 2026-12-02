@@ -66,7 +66,9 @@ def test_login_rate_limit(server):
     c = WebClient(base)
     for _ in range(5):
         assert c.post("/login", {"user": "resp", "token": "wrong"}, csrf=False).status == 403
-    assert c.post("/login", {"user": "resp", "token": tokens["resp"]}, csrf=False).status == 429
+    assert c.post("/login", {"user": "resp", "token": "wrong"}, csrf=False).status == 429
+    # changed in the v0.3 review (V3-m6): the right token still works, so guesses cannot lock a user out
+    assert c.post("/login", {"user": "resp", "token": tokens["resp"]}, csrf=False).url == base + "/"
 
 
 def test_csrf_origin_and_host(server):
