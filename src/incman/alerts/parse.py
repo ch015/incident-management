@@ -25,6 +25,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -101,18 +102,45 @@ class ParseResult:
 
 # -- time -------------------------------------------------------------------------
 _FRACTION = re.compile(r"(\.\d{1,6})\d*")
-_SPACE_TZ = re.compile(r"^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s*([+-]\d{2}:?\d{2}|Z|UTC)?$")
+_SPACE_TZ = re.compile(r"^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*([+-]\d{2}:?\d{2}|Z|UTC)?$")
+
+
+MIN_TIME_MS = 0  # 1970-01-01
+MAX_TIME_MS = 4_102_444_800_000  # 2100-01-01: later (or earlier) times are input errors
+LEVEL_SCALES = {"1-5": (1.0, 5.0), "0-10": (0.0, 10.0), "0-15": (0.0, 15.0), "0-100": (0.0, 100.0)}
+
+
+def _in_range(ms: int, value: Any) -> int:
+    if not MIN_TIME_MS <= ms <= MAX_TIME_MS:
+        raise AlertError(f"time {value!r} is outside 1970-2100")
+    return ms
 
 
 def parse_time(value: Any) -> tuple[int | None, bool]:
-    """Return (epoch ms, assumed_utc). Accepts ISO 8601 / RFC 3339 text and epoch s or ms numbers."""
+    """Return (epoch ms, assumed_utc).
+
+    Accepts ISO 8601 / RFC 3339 text (seconds optional, any offset up to
+    +-23:59) and epoch numbers in seconds, milliseconds, microseconds or
+    nanoseconds (told apart by magnitude). Times outside 1970-2100, infinities
+    and NaN are rejected with ``AlertError``.
+    """
     if value is None or value == "":
         return None, False
     if isinstance(value, bool):
         raise AlertError(f"time {value!r} is not a timestamp")
     if isinstance(value, (int, float)):
-        ms = int(value) if value > 10**11 else int(value * 1000)
-        return ms, False
+        if isinstance(value, float) and not math.isfinite(value):
+            raise AlertError(f"time {value!r} is not a timestamp")
+        mag = abs(value)
+        if mag >= 1e17:
+            ms = int(value // 1_000_000)  # nanoseconds
+        elif mag >= 1e14:
+            ms = int(value // 1_000)  # microseconds
+        elif mag >= 1e11:
+            ms = int(value)  # milliseconds
+        else:
+            ms = int(value * 1000)  # seconds
+        return _in_range(ms, value), False
     if not isinstance(value, str):
         raise AlertError(f"time {value!r} is not a timestamp")
     text = value.strip()
@@ -123,28 +151,54 @@ def parse_time(value: Any) -> tuple[int | None, bool]:
         raise AlertError(f"unrecognised time {value!r}")
     date, clock, tz = m.groups()
     clock = _FRACTION.sub(lambda x: x.group(1), clock)
+    if clock.count(":") == 1:
+        clock += ":00"
     assumed = tz is None
     if tz in (None, "Z", "UTC"):
         tzinfo: timezone = UTC
     else:
         sign = 1 if tz[0] == "+" else -1
         hh, mm = int(tz[1:3]), int(tz[-2:])
+        if hh > 23 or mm > 59:
+            raise AlertError(f"time offset in {value!r} is out of range")
         tzinfo = timezone(sign * timedelta(hours=hh, minutes=mm))
     try:
         dt = datetime.fromisoformat(f"{date}T{clock}").replace(tzinfo=tzinfo)
-    except ValueError as exc:
+        ms = int(dt.timestamp() * 1000)
+    except (ValueError, OverflowError) as exc:
         raise AlertError(f"unrecognised time {value!r}") from exc
-    return int(dt.timestamp() * 1000), assumed
+    return _in_range(ms, value), assumed
 
 
-def norm_level(value: Any) -> str:
-    if value is None:
+def norm_level(value: Any, scale: str | None = None) -> str:
+    """Map a level to informational/low/medium/high/critical, or ``unknown``.
+
+    Words (crit, med, info, ...) map directly. Numbers, including numeric
+    strings such as CSV values, are only mapped when ``scale`` says what they
+    mean (1-5, 0-10, 0-15 or 0-100); otherwise they are ``unknown``, because the
+    same number means different things in different tools.
+    """
+    if value is None or isinstance(value, bool):
         return "unknown"
-    if isinstance(value, int) and not isinstance(value, bool):
-        # 1-5 scales (1 informational .. 5 critical) and 0-100 risk scores are both common; map coarsely.
-        scale = value - 1 if value <= 5 else value // 20
-        return LEVELS[max(0, min(4, scale))]
-    return _LEVEL_ALIASES.get(str(value).strip().lower(), str(value).strip().lower() or "unknown")
+    number: float | None = None
+    if isinstance(value, (int, float)):
+        number = float(value)
+    else:
+        text = str(value).strip().lower()
+        if text in _LEVEL_ALIASES:
+            return _LEVEL_ALIASES[text]
+        try:
+            number = float(text)
+        except ValueError:
+            return text or "unknown"
+    if scale is None or not math.isfinite(number):
+        return "unknown"
+    lo, hi = LEVEL_SCALES[scale]
+    frac = (min(max(number, lo), hi) - lo) / (hi - lo)
+    for bound, name in ((0.2, "informational"), (0.4, "low"), (0.6, "medium"), (0.85, "high")):
+        if frac < bound:
+            return name
+    return "critical"
 
 
 # -- field access --------------------------------------------------------------------
@@ -250,7 +304,7 @@ def _hayabusa(obj: dict[str, Any], line: int, raw_sha: str) -> Alert:
                  _text(obj.get("Computer")), user, _text(obj.get("RuleID")), ref.strip(), tags, line, raw_sha, assumed)
 
 
-def _generic(obj: Any, line: int, raw_sha: str, mapping: dict[str, str]) -> Alert:
+def _generic(obj: Any, line: int, raw_sha: str, mapping: dict[str, str], level_scale: str | None = None) -> Alert:
     if not isinstance(obj, dict):
         raise AlertError("record is not a JSON object")
 
@@ -265,11 +319,11 @@ def _generic(obj: Any, line: int, raw_sha: str, mapping: dict[str, str]) -> Aler
     t, assumed = parse_time(pick("time"))
     tags_raw = obj.get("tags")
     tags = tuple(str(x) for x in tags_raw if isinstance(x, (str, int))) if isinstance(tags_raw, list) else ()
-    return Alert("generic", _clip(title), norm_level(pick("level")), t, _text(pick("host")), _text(pick("user")),
+    return Alert("generic", _clip(title), norm_level(pick("level"), level_scale), t, _text(pick("host")), _text(pick("user")),
                  _text(pick("rule_id")), "", tags, line, raw_sha, assumed)
 
 
-def normalise(obj: Any, line: int, raw: bytes, fmt: str = "auto", mapping: dict[str, str] | None = None) -> Alert:
+def normalise(obj: Any, line: int, raw: bytes, fmt: str = "auto", mapping: dict[str, str] | None = None, level_scale: str | None = None) -> Alert:
     raw_sha = hashlib.sha256(raw).hexdigest()
     kind = detect_record(obj) if fmt == "auto" else fmt
     if kind == "chainsaw":
@@ -280,7 +334,7 @@ def normalise(obj: Any, line: int, raw: bytes, fmt: str = "auto", mapping: dict[
         if not isinstance(obj, dict) or "RuleTitle" not in obj:
             raise AlertError("not a Hayabusa detection (no RuleTitle)")
         return _hayabusa(obj, line, raw_sha)
-    return _generic(obj, line, raw_sha, mapping or {})
+    return _generic(obj, line, raw_sha, mapping or {}, level_scale)
 
 
 # -- readers ------------------------------------------------------------------------------
@@ -289,7 +343,12 @@ def _stable_bytes(obj: Any) -> bytes:
 
 
 def iter_records(path: str | Path, *, max_json_bytes: int = DEFAULT_MAX_JSON_BYTES) -> Iterator[tuple[int, bytes, Any, str | None]]:
-    """Yield ``(line_or_index, raw_bytes, parsed_or_None, error_or_None)``."""
+    """Yield ``(line_or_index, raw_bytes, parsed_or_None, error_or_None)``.
+
+    A broken record yields an error with its line (or array index) and reading
+    goes on, except inside one whole-file JSON value, where nothing after a
+    syntax error can be located reliably.
+    """
     path = Path(path)
     with path.open("rb") as fh:
         head = fh.read(4096)
@@ -302,9 +361,17 @@ def iter_records(path: str | Path, *, max_json_bytes: int = DEFAULT_MAX_JSON_BYT
         if size > max_json_bytes:
             raise AlertError(f"{path}: {size} bytes of JSON is above the limit of {max_json_bytes}; convert it to NDJSON (jq -c '.[]')")
         try:
-            data = json.loads(path.read_bytes().decode("utf-8-sig"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise AlertError(f"{path}: invalid JSON: {exc}") from exc
+            text = path.read_bytes().decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise AlertError(f"{path}: not valid UTF-8 ({exc.reason} at byte {exc.start})") from exc
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            if exc.msg != "Extra data":
+                raise AlertError(f"{path}: invalid JSON at line {exc.lineno}: {exc.msg}") from exc
+            # several JSON values one after another (e.g. hayabusa -t json): read them in turn
+            yield from _concatenated(text)
+            return
         if isinstance(data, dict):
             inner = next((data[k] for k in LIST_KEYS if isinstance(data.get(k), list)), None)
             data = inner if inner is not None else [data]
@@ -323,18 +390,67 @@ def iter_records(path: str | Path, *, max_json_bytes: int = DEFAULT_MAX_JSON_BYT
                     continue
                 try:
                     yield lineno, line, json.loads(line), None
-                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    yield lineno, line, None, f"invalid JSON: {exc.msg if hasattr(exc, 'msg') else exc}"
+                except UnicodeDecodeError as exc:
+                    yield lineno, line, None, f"not valid UTF-8 ({exc.reason})"
+                except (json.JSONDecodeError, RecursionError) as exc:
+                    yield lineno, line, None, f"invalid JSON: {getattr(exc, 'msg', exc)}"
         return
-    # CSV with a header row (Hayabusa's default output, or any spreadsheet export).
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+    yield from _csv_records(path)
+
+
+def _concatenated(text: str) -> Iterator[tuple[int, bytes, Any, str | None]]:
+    decoder = json.JSONDecoder()
+    pos, n = 0, len(text)
+    while True:
+        while pos < n and text[pos] in " \t\r\n":
+            pos += 1
+        if pos >= n:
+            return
+        line = text.count("\n", 0, pos) + 1
+        try:
+            obj, end = decoder.raw_decode(text, pos)
+        except (json.JSONDecodeError, RecursionError) as exc:
+            yield line, b"", None, f"invalid JSON: {getattr(exc, 'msg', exc)}; the rest of the file was not read"
+            return
+        yield line, _stable_bytes(obj), obj, None
+        pos = end
+
+
+_SURROGATE = re.compile("[\udc80-\udcff]")
+CSV_FIELD_LIMIT = 64 * 1024 * 1024  # Hayabusa puts whole PowerShell script blocks in one field
+
+
+def _csv_records(path: Path) -> Iterator[tuple[int, bytes, Any, str | None]]:
+    """CSV with a header row (Hayabusa's default output, or any spreadsheet export).
+
+    Bytes that are not UTF-8 make only their row fail; fields up to 64 MiB are read.
+    """
+    if csv.field_size_limit() < CSV_FIELD_LIMIT:
+        csv.field_size_limit(CSV_FIELD_LIMIT)
+    with path.open("r", encoding="utf-8-sig", errors="surrogateescape", newline="") as fh:
         reader = csv.DictReader(fh)
-        if not reader.fieldnames or len(reader.fieldnames) < 2:
+        try:
+            names = reader.fieldnames
+        except csv.Error as exc:
+            raise AlertError(f"{path}: not JSON, NDJSON or CSV with a header row ({exc})") from exc
+        if not names or len(names) < 2:
             raise AlertError(f"{path}: not JSON, NDJSON or CSV with a header row")
-        for row in reader:
+        if any(_SURROGATE.search(n) for n in names):
+            raise AlertError(f"{path}: the CSV header is not valid UTF-8")
+        while True:
+            try:
+                row = next(reader)
+            except StopIteration:
+                return
+            except csv.Error as exc:
+                yield reader.line_num, b"", None, f"CSV error: {exc}"
+                continue
             lineno = reader.line_num
             if None in row:
                 yield lineno, b"", None, "more fields than the header"
+                continue
+            if any(isinstance(v, str) and _SURROGATE.search(v) for v in row.values()):
+                yield lineno, b"", None, "not valid UTF-8"
                 continue
             obj = {k: v for k, v in row.items() if v not in (None, "")}
             yield lineno, _stable_bytes(obj), obj, None
@@ -359,17 +475,23 @@ def parse_file(
     mapping: dict[str, str] | None = None,
     strict: bool = False,
     max_json_bytes: int = DEFAULT_MAX_JSON_BYTES,
+    level_scale: str | None = None,
 ) -> ParseResult:
     if fmt not in FORMATS:
         raise AlertError(f"format must be one of {FORMATS}")
+    if level_scale is not None and level_scale not in LEVEL_SCALES:
+        raise AlertError(f"level scale must be one of {sorted(LEVEL_SCALES)}")
     result = ParseResult()
     for line, raw, obj, error in iter_records(path, max_json_bytes=max_json_bytes):
         result.records += 1
         if error is None:
             try:
-                alert = normalise(obj, line, raw, fmt, mapping)
+                alert = normalise(obj, line, raw, fmt, mapping, level_scale)
             except AlertError as exc:
                 error = str(exc)
+            except (ValueError, TypeError, AttributeError, KeyError, OverflowError, RecursionError) as exc:
+                # a record of an unexpected shape must not stop the whole file (review V3-M3)
+                error = f"unexpected record shape ({type(exc).__name__}: {exc})"
             else:
                 result.alerts.append(alert)
                 result.formats[alert.format] = result.formats.get(alert.format, 0) + 1

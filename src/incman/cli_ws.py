@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .alerts.parse import FORMATS, LEVELS, parse_mapping, parse_time
+from .alerts.parse import FORMATS, LEVEL_SCALES, LEVELS, parse_mapping, parse_time
 from .case.phases import PHASES
 from .timeline.projection import iso, project, to_json_bytes, to_markdown
 from .workspace.config import ROLES, find_root
@@ -115,7 +115,7 @@ def cmd_case(args: argparse.Namespace) -> int:
             if not args.title:
                 raise WorkspaceError("case open needs --title")
             cid = ws.open_case(title=args.title, actor=actor, playbook=args.playbook, severity=args.severity, gate=args.gate,
-                               description=args.description or "")
+                               description=args.description or "", allow_path=True)
             _out(args, {"case_id": cid}, f"opened {cid}")
             return 0
         if not args.case:
@@ -193,10 +193,14 @@ def cmd_step(args: argparse.Namespace) -> int:
             if not args.reason:
                 raise WorkspaceError("step skip needs --reason")
             ev = ws.request_skip(args.case, args.step, actor=actor, reason=args.reason)
-            print(f"{args.case}: skip of {args.step} requested (seq {ev.seq}); a lead other than you must approve: incman step approve {args.case} {args.step}")
+            print(f"{args.case}: skip of {args.step} requested (seq {ev.seq}); a lead other than you must approve: incman step approve {args.case} {args.step}"
+                  f" (withdraw it with: incman step withdraw {args.case} {args.step})")
         elif args.action == "approve":
             ws.approve_skip(args.case, args.step, actor=actor)
             print(f"{args.case}: skip of {args.step} approved")
+        elif args.action == "withdraw":
+            ws.withdraw_skip(args.case, args.step, actor=actor)
+            print(f"{args.case}: skip request for {args.step} withdrawn")
         elif args.action == "reject":
             ws.reject_skip(args.case, args.step, actor=actor, reason=args.reason or "")
             print(f"{args.case}: skip of {args.step} rejected")
@@ -282,15 +286,21 @@ def cmd_alert(args: argparse.Namespace) -> int:
         result = ws.import_alerts(
             args.file, actor=actor, case_id=args.case, group_by=args.group_by, playbook=args.playbook, title=args.title,
             min_level=args.min_level, fmt=args.format, mapping=parse_mapping(args.map), strict=args.strict,
-            dry_run=args.dry_run, gate=args.gate, max_cases=args.max_cases,
+            dry_run=args.dry_run, gate=args.gate, max_cases=args.max_cases, level_scale=args.level_scale, allow_path=True,
         )
         elapsed = time.perf_counter() - t0
-    data = {"records": result.records, "imported": result.imported, "duplicates": result.duplicates, "filtered": result.filtered,
+    data = {"records": result.records, "imported": result.imported, "duplicates": result.duplicates,
+            "duplicates_in_file": result.duplicates_in_file, "already_imported": result.already_imported,
+            "unknown_level": result.unknown_level, "filtered": result.filtered,
             "rejected": len(result.errors), "errors": [{"line": n, "error": e} for n, e in result.errors[:100]],
             "cases": result.cases, "opened": result.opened, "formats": result.formats, "input_sha256": result.evidence_sha256,
             "seconds": round(elapsed, 3), "dry_run": args.dry_run}
     lines = [f"{'dry run: ' if args.dry_run else ''}{result.records} records read ({', '.join(f'{k} {v}' for k, v in result.formats.items()) or 'none recognised'}); "
-             f"{result.imported} imported, {result.duplicates} already imported, {result.filtered} below --min-level, {len(result.errors)} rejected; {elapsed:.2f}s"]
+             f"{result.imported} imported, {result.already_imported} imported before, {result.duplicates_in_file} repeated in the file, "
+             f"{result.filtered} below --min-level, {len(result.errors)} rejected; {elapsed:.2f}s"]
+    if result.unknown_level:
+        lines.append(f"  note: {result.unknown_level} alerts have no level incman can map (kept even with --min-level); "
+                     "numeric levels need --level-scale")
     for cid, n in result.cases.items():
         lines.append(f"  {cid}: {n} alerts{' (new case)' if cid in result.opened else ''}")
     for n, e in result.errors[:10]:
@@ -453,15 +463,16 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--playbook", help="playbook for new cases")
     p.add_argument("--title", help="title (prefix) for new cases")
     p.add_argument("--gate", choices=("none", "soft", "hard"))
-    p.add_argument("--min-level", choices=LEVELS, help="skip alerts below this level")
+    p.add_argument("--min-level", choices=LEVELS, help="skip alerts below this level (alerts with an unknown level are kept)")
+    p.add_argument("--level-scale", choices=sorted(LEVEL_SCALES), help="what numeric levels mean, e.g. 0-15 for Wazuh, 1-5, 0-100 (default: numbers are 'unknown')")
     p.add_argument("--map", action="append", metavar="FIELD=PATH", help="generic JSON: where a field is, e.g. title=rule.name (repeatable)")
     p.add_argument("--strict", action="store_true", help="stop at the first bad record")
     p.add_argument("--dry-run", action="store_true", help="parse and group only; write nothing")
     p.add_argument("--max-cases", type=int, default=50, help="refuse to open more cases than this (default 50)")
     p.set_defaults(func=cmd_alert)
 
-    p = sub.add_parser("step", parents=[common], help="work playbook steps: list, done, assign, skip (request), approve, reject")
-    p.add_argument("action", choices=("list", "done", "assign", "skip", "approve", "reject"))
+    p = sub.add_parser("step", parents=[common], help="work playbook steps: list, done, assign, skip (request), approve, reject, withdraw (own request)")
+    p.add_argument("action", choices=("list", "done", "assign", "skip", "approve", "reject", "withdraw"))
     p.add_argument("case")
     p.add_argument("step", nargs="?")
     p.add_argument("user", nargs="?", help="assignee (assign)")

@@ -28,7 +28,8 @@ import secrets
 import shutil
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from importlib.resources import files
 from pathlib import Path
@@ -172,6 +173,9 @@ class ImportResult:
     opened: list[str] = field(default_factory=list)
     evidence_sha256: str = ""
     formats: dict[str, int] = field(default_factory=dict)
+    duplicates_in_file: int = 0  # same record more than once in this file
+    already_imported: int = 0  # imported into this workspace before
+    unknown_level: int = 0  # level missing or not mappable; kept even with min_level
 
 
 class Workspace:
@@ -181,6 +185,7 @@ class Workspace:
         self._clock = clock or wall_ms
         self._lock = threading.RLock()
         self._cache: dict[str, _Cached] = {}
+        self._txn: dict[str, Any] | None = None
         self._pb_cache: dict[tuple[str, int, int], Playbook] = {}
         key = self._load_key()
         self.signer = HmacSigner(key) if key is not None else None
@@ -341,16 +346,28 @@ class Workspace:
     def playbook_files(self) -> dict[str, Path]:
         return {pid: path for pid, (path, _) in self.playbooks().items()}
 
-    def load_playbook(self, ref: str) -> tuple[Playbook, bytes]:
-        """``ref`` is a playbook id from the workspace or bundle, or a path to a YAML file."""
-        path = Path(ref)
-        if not (path.suffix in (".yaml", ".yml") and path.is_file()):
-            files_ = self.playbook_files()
-            if ref not in files_:
-                raise WorkspaceError(f"unknown playbook {ref!r}; available: {', '.join(sorted(files_))}")
+    def load_playbook(self, ref: str, *, allow_path: bool = False) -> tuple[Playbook, bytes]:
+        """``ref`` is a playbook id from the workspace or bundle.
+
+        Only with ``allow_path`` (the CLI, whose user can read files anyway) may it
+        be a path to a YAML file. The web UI passes ids only, and its error names
+        neither the path nor anything read from it (review V3-M1).
+        """
+        files_ = self.playbook_files()
+        if ref in files_:
             path = files_[ref]
+        elif allow_path and Path(ref).suffix in (".yaml", ".yml") and Path(ref).is_file():
+            path = Path(ref)
+        else:
+            shown = f" {ref!r}" if allow_path else ""
+            raise WorkspaceError(f"unknown playbook{shown}; available ids: {', '.join(sorted(files_))}")
         source = path.read_bytes()
-        return parse_playbook_bytes(source, str(path)), source
+        try:
+            return parse_playbook_bytes(source, str(path)), source
+        except PlaybookError as exc:
+            if allow_path:
+                raise
+            raise WorkspaceError(f"playbook {ref} in the workspace is not valid; check it with: incman playbook validate") from exc
 
     def _snapshot_playbook(self, pb: Playbook, source: bytes) -> None:
         target = self.root / "playbooks" / ".used" / f"{pb.sha256}.yaml"
@@ -394,11 +411,37 @@ class Workspace:
         floor = max(last_record_time, row[0] if row else 0)
         return VirtualClock(max(self.now(), floor))
 
+    @contextmanager
+    def _atomic(self) -> Iterator[dict[str, Any]]:
+        """One SQLite write transaction; nested calls join the outer one (review V3-M3).
+
+        Anchors of every case touched are written once, just before COMMIT, so a
+        rolled-back batch (e.g. a failed multi-case import) leaves neither
+        records nor anchors behind. Call with ``self._lock`` held.
+        """
+        if self._txn is not None:
+            yield self._txn
+            return
+        txn: dict[str, Any] = {"anchors": {}, "touched": set()}
+        self._txn = txn
+        try:
+            with self.store.transaction():
+                yield txn
+                for head in txn["anchors"].values():
+                    self._write_anchor(head)
+        except BaseException:
+            for case_id in txn["touched"]:
+                self._cache.pop(case_id, None)
+            raise
+        finally:
+            self._txn = None
+
     def _mutate(self, case_id: str, actor: str, role: str, fn: Callable[[CaseEngine], Any]) -> Any:
         self.require(actor, role)
         with self._lock:
             try:
-                with self.store.transaction():
+                with self._atomic() as txn:
+                    txn["touched"].add(case_id)
                     entry = self._cached(case_id)
                     before = entry.state.last_seq
                     engine = CaseEngine(self.store, self._clock_for(case_id, entry.last_record_time), case_id, entry.playbook, state=entry.state)
@@ -414,7 +457,7 @@ class Workspace:
             return result
 
     def _anchor(self, case_id: str, new: list[Event]) -> None:
-        """Anchor the new head; called inside the write transaction, just before COMMIT.
+        """Note the new head; ``_atomic`` anchors it inside the write transaction, just before COMMIT.
 
         Holding SQLite's write lock keeps anchor lines of one case in log order
         across processes (CLI and web server). If the COMMIT then failed, the
@@ -429,7 +472,12 @@ class Workspace:
         """
         if not new:
             return
-        head = new[-1]
+        assert self._txn is not None, "anchors are written only inside _atomic"
+        self._txn["anchors"][case_id] = new[-1]
+        self._txn["touched"].add(case_id)
+
+    def _write_anchor(self, head: Event) -> None:
+        case_id = head.case_id
         anchored = max(self.now(), head.record_time)  # never earlier than the record, even if the wall clock stepped back
         line = {"case_id": head.case_id, "seq": head.seq, "count": head.seq + 1, "hash": head.hash,
                 "record_time": head.record_time, "anchored_at": anchored}
@@ -541,7 +589,7 @@ class Workspace:
         description: str = "",
         case_id: str | None = None,
         event_time: int | None = None,
-        _in_txn: bool = False,
+        allow_path: bool = False,
     ) -> str:
         self.require(actor, "responder")
         title = title.strip()
@@ -550,7 +598,7 @@ class Workspace:
         if severity is not None and severity not in SEVERITIES:
             raise WorkspaceError(f"severity must be one of {SEVERITIES}")
         gate = gate or self.config.default_gate
-        pb, source = self.load_playbook(playbook) if playbook else (None, b"")
+        pb, source = self.load_playbook(playbook, allow_path=allow_path) if playbook else (None, b"")
         if case_id is not None and not _CASE_ID.match(case_id):
             raise WorkspaceError("case id must be 1-64 characters of letters, digits, . _ -")
         with self._lock:
@@ -570,21 +618,14 @@ class Workspace:
                 engine.assign(actor, actor=actor)
                 events = self.store.events(cid)
                 entry = _Cached(engine.state, pb, events[-1].record_time, events[0].record_time)
+                self._txn["touched"].add(cid)
                 self._cache[cid] = entry
                 self._index(cid, entry)
                 self._anchor(cid, events)
                 return cid, events
 
-            try:
-                if _in_txn:
-                    cid, events = body()
-                else:
-                    with self.store.transaction():
-                        cid, events = body()
-            except BaseException:
-                if case_id:
-                    self._cache.pop(case_id, None)
-                raise
+            with self._atomic():
+                cid, events = body()
             return cid
 
     def assign_case(self, case_id: str, assignee: str, *, actor: str) -> Event:
@@ -611,6 +652,9 @@ class Workspace:
             return engine.skip_step(step_id, actor=pending["actor"], reason=pending["reason"], approved_by=actor, request_seq=pending["seq"])
 
         return self._mutate(case_id, actor, "lead", fn)
+
+    def withdraw_skip(self, case_id: str, step_id: str, *, actor: str) -> Event:
+        return self._mutate(case_id, actor, "responder", lambda e: e.withdraw_skip(step_id, actor=actor))
 
     def reject_skip(self, case_id: str, step_id: str, *, actor: str, reason: str) -> Event:
         return self._mutate(case_id, actor, "lead", lambda e: e.reject_skip(step_id, actor=actor, reason=reason))
@@ -716,6 +760,8 @@ class Workspace:
         dry_run: bool = False,
         gate: str | None = None,
         max_cases: int = 50,
+        level_scale: str | None = None,
+        allow_path: bool = False,
     ) -> ImportResult:
         """Parse an alert file and add each new alert as ``signal_received``.
 
@@ -732,16 +778,18 @@ class Workspace:
         if not src.is_file():
             raise WorkspaceError(f"{src} is not a file")
         try:
-            parsed = parse_file(src, fmt=fmt, mapping=mapping, strict=strict)
+            parsed = parse_file(src, fmt=fmt, mapping=mapping, strict=strict, level_scale=level_scale)
         except AlertError as exc:
             raise WorkspaceError(str(exc)) from exc
         alerts = parsed.alerts
         filtered = 0
+        unknown = sum(1 for a in alerts if a.level_rank < 0)
         if min_level:
             if min_level not in LEVELS:
                 raise WorkspaceError(f"min level must be one of {LEVELS}")
             floor = LEVELS.index(min_level)
-            kept = [a for a in alerts if a.level_rank >= floor]
+            # alerts whose level is unknown are kept (and counted), never silently dropped (review V3-m2)
+            kept = [a for a in alerts if a.level_rank >= floor or a.level_rank < 0]
             filtered = len(alerts) - len(kept)
             alerts = kept
         with self._lock:
@@ -752,11 +800,18 @@ class Workspace:
                 chunk = fps[i : i + 500]
                 known.update(r[0] for r in db.execute(f"SELECT fingerprint FROM ws_alerts WHERE fingerprint IN ({','.join('?' * len(chunk))})", chunk))
             fresh, seen = [], set()
+            in_file = already = 0
             for a in alerts:
-                if a.fingerprint not in known and a.fingerprint not in seen:
+                if a.fingerprint in seen:
+                    in_file += 1  # the same record twice in this file
+                elif a.fingerprint in known:
+                    already += 1  # imported before
+                    seen.add(a.fingerprint)
+                else:
                     fresh.append(a)
                     seen.add(a.fingerprint)
-            result = ImportResult(parsed.records, 0, len(alerts) - len(fresh), filtered, parsed.errors, formats=parsed.formats)
+            result = ImportResult(parsed.records, 0, in_file + already, filtered, parsed.errors, formats=parsed.formats,
+                                  duplicates_in_file=in_file, already_imported=already, unknown_level=unknown)
             groups: dict[str, list[Any]] = {}
             if case_id:
                 groups[case_id] = fresh
@@ -771,26 +826,30 @@ class Workspace:
             if dry_run or not fresh:
                 result.cases = {k or "(new case)": len(v) for k, v in groups.items()} if fresh else {}
                 return result
+            pb_ref = None
+            if playbook and not case_id:
+                self.load_playbook(playbook, allow_path=allow_path)  # fail before writing anything
+                pb_ref = playbook
             item = self.evidence.put_file(src)
             result.evidence_sha256 = item.sha256
-            for key, group in groups.items():
-                if case_id:
-                    target = case_id
+            # One transaction for every group: an error in any group leaves no case,
+            # alert or anchor behind, so exit code 2 really means nothing was written.
+            with self._atomic():
+                for key, group in groups.items():
+                    if case_id:
+                        target = case_id
+                    else:
+                        top = max(group, key=lambda a: a.level_rank)
+                        sev = {"critical": "critical", "high": "high", "medium": "medium"}.get(top.level, "low")
+                        # no alert count in the title: it would go stale as alerts are added (review N3)
+                        name = (f"{title}: {key}" if key else title) if title else (key or f"Alerts from {src.name}")
+                        first_time = min((a.time_ms for a in group if a.time_ms is not None), default=None)
+                        target = self.open_case(title=name[:200], actor=actor, playbook=pb_ref, severity=sev, gate=gate,
+                                                event_time=first_time, allow_path=allow_path)
+                        result.opened.append(target)
                     self._import_into(target, group, item, src.name, actor)
-                else:
-                    top = max(group, key=lambda a: a.level_rank)
-                    sev = {"critical": "critical", "high": "high", "medium": "medium"}.get(top.level, "low")
-                    name = title or (f"{len(group)} alerts from {src.name}" if not key else f"{key} ({len(group)} alerts)")
-                    if title and key:
-                        name = f"{title}: {key}"
-                    first_time = min((a.time_ms for a in group if a.time_ms is not None), default=None)
-                    with self.store.transaction():
-                        target = self.open_case(title=name[:200], actor=actor, playbook=playbook, severity=sev, gate=gate,
-                                                event_time=first_time, _in_txn=True)
-                    result.opened.append(target)
-                    self._import_into(target, group, item, src.name, actor)
-                result.cases[target] = len(group)
-                result.imported += len(group)
+                    result.cases[target] = len(group)
+                    result.imported += len(group)
             return result
 
     def _import_into(self, case_id: str, alerts: list[Any], item: Any, filename: str, actor: str) -> None:

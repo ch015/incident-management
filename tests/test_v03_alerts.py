@@ -49,7 +49,8 @@ def test_generic_ndjson_with_bad_lines():
     assert [line for line, _ in r.errors] == [4, 5]
     assert "invalid JSON" in r.errors[0][1] and "no title field" in r.errors[1][1]
     first, second, third = r.alerts
-    assert first.title == "Example Impossible Travel" and first.level == "medium" and first.host == "vpn.corp.example"
+    # numeric severity without --level-scale is "unknown" (review V3-m2); words map directly
+    assert first.title == "Example Impossible Travel" and first.level == "unknown" and first.host == "vpn.corp.example"
     assert second.time_ms == 1772499660000 and second.level == "high"
     assert third.time_assumed_utc and third.level == "unknown"
     with pytest.raises(AlertError, match=":4: invalid JSON"):
@@ -113,5 +114,7 @@ def test_parse_time_rejects():
 
 def test_levels():
     assert [norm_level(x) for x in ("crit", "MED", "info", None, 0, 3, 90, "weird")] == [
-        "critical", "medium", "informational", "unknown", "informational", "medium", "critical", "weird"
+        "critical", "medium", "informational", "unknown", "unknown", "unknown", "unknown", "weird"
     ]
+    assert [norm_level(x, "1-5") for x in (1, 3, 5)] == ["informational", "medium", "critical"]
+    assert norm_level(90, "0-100") == "critical"

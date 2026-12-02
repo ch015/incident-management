@@ -24,7 +24,7 @@ REPORT_FORMAT = "incman-report/v1"
 TIMELINE_TYPES = frozenset(
     {
         "case_opened", "assigned", "signal_received", "note_added", "observable_added", "fact_set", "step_completed",
-        "step_skipped", "step_assigned", "skip_requested", "skip_rejected", "gate_warning", "gate_blocked",
+        "step_skipped", "step_assigned", "skip_requested", "skip_rejected", "skip_withdrawn", "gate_warning", "gate_blocked",
         "phase_changed", "case_closed", "evidence_registered", "evidence_transferred",
     }
 )
@@ -149,7 +149,9 @@ def to_json(report: dict[str, Any]) -> str:
 
 def _md(text: Any) -> str:
     s = "" if text is None else str(text)
-    return s.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ").replace("<", "&lt;")
+    # table-safe and inert: no raw HTML, no link or image syntax from input (review V3-m7)
+    s = s.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("[", "&#91;").replace("]", "&#93;")
 
 
 def _t(ms: int | None) -> str:
@@ -228,7 +230,7 @@ def to_markdown(r: dict[str, Any]) -> str:
         L += ["| rule | level | count | hosts | first | last |", "|---|---|---|---|---|---|"]
         for row in a["by_rule"]:
             hosts = ", ".join(row["hosts"][:5]) + (f" +{len(row['hosts']) - 5}" if len(row["hosts"]) > 5 else "")
-            L.append(f"| {_md(row['title'])} | {row['level']} | {row['count']} | {_md(hosts)} | {_t(row['first'])} | {_t(row['last'])} |")
+            L.append(f"| {_md(row['title'])} | {_md(row['level'])} | {row['count']} | {_md(hosts)} | {_t(row['first'])} | {_t(row['last'])} |")
     L += ["", f"## Evidence ({len(r['evidence'])})", ""]
     if r["evidence"]:
         L += ["| id | file | sha256 | bytes | registered | custodian | description |", "|---|---|---|---|---|---|---|"]

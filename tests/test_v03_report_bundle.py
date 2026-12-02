@@ -49,7 +49,7 @@ def test_report_contents(case):
     assert "decide-true-positive" in r["open_critical"]
     json.loads(to_json(r))
     md = to_markdown(r)
-    assert "&lt;script>" in md and "\\| pipe" in md and "Integrity:** OK" in md
+    assert "&lt;script&gt;" in md and "\\| pipe" in md and "Integrity:** OK" in md
     html = to_html(r)
     assert "<script>alert" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert "default-src 'none'" in html and "<script" not in html
