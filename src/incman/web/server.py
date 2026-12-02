@@ -1,4 +1,4 @@
-"""Local web UI (v0.3, DESIGN.md §15.3). Standard library HTTP server.
+"""Local web UI (v0.3, DESIGN.md §8.6). Standard library HTTP server.
 
 Security model (see SECURITY.md):
 

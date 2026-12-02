@@ -1,4 +1,4 @@
-"""Workspace configuration and users (v0.3, DESIGN.md §15).
+"""Workspace configuration and users (v0.3, DESIGN.md §8.6).
 
 ``incman-workspace.json`` at the workspace root::
 

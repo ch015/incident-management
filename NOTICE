@@ -7,6 +7,23 @@ Third-party material
 
 No third-party code or data is committed to this repository.
 
+The v0.3 real-use check (scripts/realuse/) downloads and runs, but does not
+commit or redistribute, the following. Only file names, versions, SHA-256
+digests and short excerpts of incman's own output are committed.
+
+  Chainsaw 2.18.1 - https://github.com/WithSecureLabs/chainsaw - GPL-3.0
+  Hayabusa 4.5.1 - https://github.com/Yamato-Security/hayabusa - AGPL-3.0;
+    its bundled rules (hayabusa-rules) are under the Detection Rule License 1.1
+  SigmaHQ rules, release r2026-07-01 (sigma_core) - https://github.com/SigmaHQ/sigma
+    - Detection Rule License (DRL) 1.1. Rule titles quoted in docs/real-use/
+    come from these rules; authors are credited in each rule file.
+  EVTX-ATTACK-SAMPLES, commit 4ceed2f4706daf601c212a8f91c113dd85349a2c -
+    https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES - GPL-3.0. Host and user
+    names quoted in docs/real-use/ come from these sample logs.
+
+The bundled playbooks (src/incman/playbooks/) were written for this project in
+its own words; they cite NIST SP 800-61r3 and CISA guidance without copying text.
+
 Runtime dependencies are installed from PyPI at the versions pinned in
 uv.lock; their licenses are listed in third_party/DEPENDENCIES.md.
 

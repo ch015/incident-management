@@ -601,6 +601,27 @@ incident-management/
 | T3b | 수집 도구 `incman tabletop`(T3a와 같은 도구 호출 경로), 절차·동의서·판정 안내 초안. 동의 기록 없이는 시작하지 않고 가명 코드만 받는다. 실시간 배속 가상 시계는 미구현 | §7.4. 실험 미실시 |
 | 실행 시간 | 노트북(Apple Silicon, Python 3.12) 기준 t2-main 900회 약 3초, t2-sweep 11,520회 약 80초(통계 포함), rq4 600 격자 반복 약 70초, rq3 약 1초 | 30분 상한(`--max-minutes`) 안. 표본 모드(`--sample`)로 전체 시간을 먼저 추정 |
 
+### 8.6 v0.3 실사용 경로: 작업 공간, CLI, 웹 UI, 보고서와 번들
+
+v0.3은 연구 엔진 위에 **실제 사고 대응팀이 자기 환경에서 쓰는 경로**를 올렸다. 엔진(해시 체인, 앵커, 상태 기계, 플레이북, 타임라인, 증거, 엄격 재생)은 그대로 쓰고, 연구 실험의 결과는 바뀌지 않는다(v0.2 결과 바이트 동일, 기존 테스트 유지).
+
+| 항목 | v0.3 구현 | 근거·비고 |
+|---|---|---|
+| 작업 공간 | 디렉터리 하나: `incman-workspace.json`(설정·사용자, 토큰은 SHA-256만), `cases.sqlite`(모든 사건의 append-only 이벤트 + 파생 표 `ws_cases`·`ws_alerts`), `anchors/anchors.jsonl`(H), `keys/mac.key`(M, 0600), `evidence/<sha256>`(0440), `playbooks/*.yaml`(편집 가능), `playbooks/.used/<sha256>.yaml`(사건을 연 플레이북 원본 바이트) | 플레이북을 고쳐도 기존 사건의 재생이 깨지지 않게 연 시점의 바이트를 따로 보관 |
+| 사용자·역할 | `viewer`(읽기), `responder`(사건 작업), `lead`(+ 건너뜀 승인·종결·사용자 관리). CLI는 `--as`를 믿는다(파일 쓰기 권한이 곧 신뢰 경계이므로 CLI 역할 검사는 실수 방지용). 웹은 토큰으로 인증 | 접근 통제의 경계는 OS 파일 권한. 웹 로그인은 같은 머신의 다른 사용자·브라우저 공격을 막는 용도 |
+| 쓰기 경로 | 모든 변경: `BEGIN IMMEDIATE`(SQLite 쓰기 잠금) → 다른 프로세스가 추가한 이벤트를 캐시 투영에 반영(`events_after`) → 엔진 호출 → 파생 색인 갱신 → **COMMIT 직전에** 새 head를 H 앵커로 기록 | CLI와 웹 서버가 동시에 같은 사건에 써도 앵커 줄이 로그 순서를 지킨다. COMMIT이 실패하면 앵커가 없는 레코드를 가리켜 `anchor_beyond_log`(오탐 방향, 누락 아님) |
+| 앵커 간격 | 연구 경로의 "m개마다" 대신 **작업마다 head 1줄**. 한 작업 안의 중간 레코드에 대한 간격 앵커는 작업 끝에 써지므로 `anchored_at`이 뒤 레코드의 `record_time`보다 늦어 ④ 시각 경계에 걸린다 | 처음 구현에서 실제로 이 오탐이 났다(가져오기 9건 중 6건). head 앵커가 모든 레코드를 덮는다 |
+| 시계 | `record_time = max(벽시계, 직전 record_time, 그 사건의 마지막 anchored_at)`, `anchored_at = max(벽시계, head.record_time)` | 벽시계가 뒤로 가도(NTP) 시간 역행·시각 경계 오탐이 생기지 않는다(테스트 있음) |
+| 건너뜀 승인 | `skip_requested`(요청자) → lead가 승인하면 `step_skipped`(actor = 요청자, `approved_by` = 승인자, `request_seq` = 요청 seq)를 승인 시점에 기록, 또는 `skip_rejected`. 요청자 본인은 승인·거절 불가. 재생은 요청 연결이 맞지 않으면 `skip_request_mismatch` | v0.1의 "승인자 이름을 행위자가 입력" 방식은 사람이 쓰기에 위조가 쉽다 |
+| 단계 담당 | `step_assigned`. 끝난 단계에 배정하면 재생 위반 `assign_resolved_step` | |
+| 경보 가져오기 | Chainsaw(`hunt --json/--jsonl`, aggregate 포함), Hayabusa(`dfir-timeline` JSON/JSONL/CSV), 일반 JSON/NDJSON/CSV(필드 이름 추정 또는 `--map`). 경보마다 `signal_received`(사건 시각 = 경보 시각, 미래면 현재로 자르고 표시), 입력 파일은 증거로 등록되고 경보가 그 증거와 줄 번호·원시 레코드 SHA-256을 가리킨다. 지문(형식 + 원시 레코드 해시)으로 재가져오기를 건너뛴다. 묶기: 한 사건 / 호스트별 / 규칙별 / 호스트+규칙별(상한 `--max-cases`) | NDJSON·CSV는 줄 단위 스트리밍, 통째 JSON은 크기 상한(기본 256 MiB) 초과 시 NDJSON 변환 안내 |
+| 보고서 | 이벤트 로그 재생과 검증 결과만으로 만든다(색인 사용 안 함). Markdown, 단일 HTML(인라인 CSS, 스크립트 없음, CSP `default-src 'none'`, 모든 값 escape), JSON | |
+| 번들·독립 검증기 | `incman export`: 저장된 행 그대로(`body` = JCS 원문), 그 사건의 앵커 줄, 플레이북 바이트, 증거, 보고서, `verify_bundle.py`. 검증기는 표준 라이브러리만 쓰며 incman을 import하지 않고 JCS(프로젝트 부분집합)·체인·앵커·HMAC·증거를 다시 구현한다. JCS는 `rfc8785` 패키지와 속성 테스트로 일치 확인. 플레이북 규칙 재생은 `incman verify-bundle`만 | 번들 안의 앵커·매니페스트는 로그와 같이 이동하므로 그것만으로는 내부 일관성만 보인다. 외부 보관 앵커(`--anchors`)와 검증자 키가 있어야 A1·A2를 막는다(§5.5) |
+| 백업 | SQLite backup API로 일관된 사본(서버 실행 중에도) + 설정·앵커·증거·플레이북, 키는 `--include-keys`일 때만. 복원은 `tarfile` `filter="data"`로 대상 밖 경로·링크 거부, 매니페스트 해시 확인 | |
+| 웹 UI | 표준 라이브러리 `http.server`(스레드). loopback만 바인딩(그 밖 주소는 거부), `Host` 검사(DNS rebinding), 토큰 로그인, 세션 쿠키 `HttpOnly; SameSite=Strict`(256비트, 8시간 유휴 만료), 모든 POST에 세션 CSRF 토큰 + 같은 출처 `Origin`/`Sec-Fetch-Site`, 로그인 실패 5회/5분 제한, 업로드 크기 제한, CSP(인라인 스크립트 없음), `X-Frame-Options: DENY`, 증거 다운로드는 `application/octet-stream` 첨부. 역할은 서비스 계층이 검사 | 원격 접속은 SSH 터널 권장. TLS 없음(loopback 전제) |
+| 종료 코드 | 0 OK, 1 검사 FAILED(검증 발견, 경보 레코드 일부 거부), 2 오류(입력·파일·사건 없음), 3 거부(게이트, 역할, 엔진 규칙). 2·3이면 아무것도 쓰지 않는다(게이트 정지 자체는 사건 로그에 기록) | CI에서 `report --fail-on-unverified`, `ws verify`로 무결성 확인 |
+| 하지 않은 것 | 원격 SIEM·EDR 연동(파일 가져오기만), 알림(메일·채팅), 다중 서버, TLS, SSO, 사건 삭제(append-only이므로 없음), 개인정보 마스킹 | 실제 계정·원격 환경 연동 기능이 없으므로 그런 환경에서의 검증도 없다 |
+
 ## 9. 재현성
 
 ### 9.1 고정(pinning) 대상
@@ -709,13 +730,17 @@ incident-management/
 - 사전 등록 문서 초안(`specs/prereg/`).
 - **DoD**: 고정 대응 기록(골든 로그)에 대해 채점기가 기대 점수를 재현하고, 조건별 매처 정확도와 정답 일치도가 보고된다. 외부 주석자를 확보하지 못하면 이 사실을 DoD 보고서에 적고 v0.3 결과를 "잠정"으로 표시한다.
 
-### v0.3: T2 시뮬레이션과 T3a LLM 대응자
+### v0.3: 실사용 경로 (2026-12 재정의)
+- **상태(2026-12-02)**: 구현됨. 작업 공간, CLI, 로컬 웹 UI, 경보 가져오기(Chainsaw·Hayabusa·일반 JSON), 플레이북 묶음 8종, 보고서(Markdown·HTML·JSON), 번들과 독립 검증기, 백업·복원(§8.6). 공개 EVTX 샘플에 공개 Sigma 규칙을 돌린 실제 출력으로 HTTP 끝까지 확인(`docs/real-use/`).
+- 원래 v0.3이던 T3a LLM 본 실행은 v0.4로 미룬다(아래 항목 유지).
+
+### v0.4: T3a LLM 대응자 본 실행 (이전 v0.3 항목)
 - **상태(2026-11-30)**: T2 대응자와 매개변수 스윕은 v0.2에서 구현했다. T3a는 어댑터·캐시·비용 계측까지 있고, 실제 모델 파일럿은 하지 않았다.
 - 조건 독립적 규칙 대응자 모형, 매개변수 스윕(RQ2 기계적 효과).
 - LLM 대응자 어댑터, 응답 캐시, 비용 계측. 파일럿으로 턴·토큰 측정 → 예산 상한과 표본 크기 확정 → 사전 등록 동결 → 본 실행.
 - **DoD**: H1, H2, H3의 T3a 결과표(순열 CI 포함)와 캐시만으로 재채점하는 경로. v0.2 정답 품질 조건을 충족하지 못했으면 결과는 공개하지 않는다.
 
-### v0.4: 증거 연계
+### v0.4: 증거 연계 남은 항목
 - **상태(2026-11-30)**: 증거 레지스트리, custody 이벤트, 변조 주입 K1~K9 × A0~A2 × N/H/M과 행렬 검증을 v0.2에서 구현했다(110개 하위 칸 일치). Custody Completeness는 T2 실행에서 계산한다. 남은 것: 검증 비용 측정(로그 길이·앵커 간격별), 증거 바이트 크기별 실험.
 - 증거 레지스트리, custody 검증기, 변조 주입 K1~K9 × A0~A2 × N/H/M.
 - **DoD**: §5.5 행렬과 검증기 출력이 모든 칸에서 일치하거나, 불일치마다 원인(구현/행렬)이 기록된다.
@@ -820,6 +845,20 @@ incident-management/
 | CI 액션 버전 | `actions/checkout` v7.0.1(커밋 3d3c42e5…), `astral-sh/setup-uv` v10.4.0(커밋 1db35dd8…), GitHub API 태그 조회 | ✅ |
 | `actions/upload-artifact`(v0.2, 수동 job) | 최신 릴리스 v7.0.2(2026-10-07), 태그 커밋 `cf430e030ddbb5b0abf93d22962f4752f3646cd9`(GitHub API, 2026-11-30) | ✅ |
 | `anthropic` Python SDK(v0.2, 선택 extra) | PyPI JSON(2026-11-30): 최신 2.14.0(2026-11-24 업로드), Apache-2.0, Python ≥3.10. 전이 의존성 라이선스는 `third_party/DEPENDENCIES.md`. 이 SDK로 실제 호출은 하지 않았다. `messages.create`·`model_dump` 사용은 SDK 안내 문서 기준이며 실행 확인 안 됨 | ✅(버전·라이선스) / 호출 경로 ⚠️ |
+
+**v0.3 추가 확인(2026-12-02).** 방법: GitHub REST API(`releases/latest`의 태그·게시일·자산 `digest`, `license.spdx_id`, `contents/LICENSE`), 내려받은 파일의 SHA-256 직접 계산, 웹 검색(NIST·CISA 공식 페이지).
+
+| 항목 | 결과 | 상태 |
+|---|---|---|
+| Chainsaw | WithSecureLabs/chainsaw v2.18.1(2026-11-29 게시), GPL-3.0. macOS arm64 자산 SHA-256 `b097030a…2e11`이 API `digest`와 일치. 재배포하지 않고 실행만 함 | ✅ |
+| Hayabusa | Yamato-Security/hayabusa v4.5.1(2026-12-02 게시), AGPL-3.0. 동봉 규칙(hayabusa-rules)은 DRL 1.1(LICENSE.md 원문). 재배포하지 않음 | ✅ |
+| SigmaHQ 규칙 | 릴리스 r2026-07-01 `sigma_core.zip`(SHA-256 `45ccbd62…ee46`). GitHub API는 `NOASSERTION`이지만 LICENSE 원문상 규칙은 Detection Rule License 1.1. 재배포하지 않음 | ✅ |
+| EVTX-ATTACK-SAMPLES | sbousseaden, 커밋 4ceed2f(2023-01-24), GPL-3.0. 278개 `.evtx`의 파일별 SHA-256만 커밋(`scripts/realuse/evtx-attack-samples.sha256`), 데이터는 커밋하지 않음 | ✅ |
+| NIST SP 800-61r3 | 2025-04 최종본(CSRC `pubs/sp/800/61/r3/final`) | ✅ |
+| CISA 대응 플레이북 | Federal Government Cybersecurity Incident and Vulnerability Response Playbooks, 2021-11 | ✅ |
+| CISA #StopRansomware Guide | 2023 개정판, Part 2 대응 체크리스트. 게시일은 페이지마다 2023-05/09/10으로 다르게 표기 | ⚠️(월 표기 불일치, 내용 확인) |
+| GitHub private vulnerability reporting | 저장소 소유자가 Settings → Security에서 켜야 동작. 공개 전환 후 켜야 함 | ⚠️(설정은 소유자 몫) |
+
 
 ## 15. 열린 질문
 

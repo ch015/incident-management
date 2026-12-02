@@ -1,7 +1,7 @@
 [project]
 name = "incman"
-version = "0.2.0"
-description = "Research incident-management engine: hash-chained event log, playbook gates, automatic timeline, and synthetic experiments (T2 simulation, custody matrix, exception enforcement)"
+version = "0.3.0"
+description = "Local incident case manager for response teams: hash-chained case log, playbooks with gates, alert import (Chainsaw, Hayabusa, JSON), web UI, reports and verifiable bundles; plus synthetic research experiments"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
@@ -45,6 +45,8 @@ include = [
     "/specs",
     "/third_party",
     "/README.md",
+    "/CHANGELOG.md",
+    "/SECURITY.md",
     "/DESIGN.md",
     "/CONTRIBUTING.md",
     "/LICENSE",
