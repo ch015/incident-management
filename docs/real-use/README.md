@@ -48,9 +48,9 @@ uv run python scripts/bench_workspace.py --dir "$BENCH/ws" --cases 1000 --http-s
 
 | 결과 | 단계 | 출력 일부 |
 |---|---|---|
-| ok | cli init /private/tmp/claude-501/incman-measure/e2e/ws | incman serve            # web UI on http://127.0.0.1:8765 |
+| ok | cli init $WORK/e2e/ws | incman serve            # web UI on http://127.0.0.1:8765 |
 | ok | cli user add | added resp (responder); web token (shown once): incman_<redacted> |
-| ok | server started | line=incman 0.3.0 web UI for /private/tmp/claude-501/incman-measure/e2e/ws on http://127.0.0.1:52454/ (Ctrl-C to stop) |
+| ok | server started | line=incman 0.3.0 web UI for $WORK/e2e/ws on http://127.0.0.1:52454/ (Ctrl-C to stop) |
 | ok | lead logs in |  |
 | ok | responder logs in |  |
 | ok | import Chainsaw Sigma detections over HTTP (one case per host, level >= high) | 493 records: 493 imported into 15 case(s), 0 imported before, 0 repeated in the file, 0 rejected |
@@ -103,7 +103,7 @@ uv run python scripts/bench_workspace.py --dir "$BENCH/ws" --cases 1000 --http-s
 | ok | parse hayabusa.json (dry run) | } |
 | ok | hayabusa.json: every record read | records=1585 rejected=0 |
 | ok | server stopped |  |
-| ok | cli export IR-2026-0003 | check it anywhere with: python3 /private/tmp/claude-501/incman-measure/e2e/bundle/verify_bundle.py /private/tmp/claude-501/incman-measure/e2e/bundle |
+| ok | cli export IR-2026-0003 | check it anywhere with: python3 $WORK/e2e/bundle/verify_bundle.py $WORK/e2e/bundle |
 | ok | standalone verify_bundle.py (separate interpreter, -I) | OK  head seq 264 hash 12719598519cb2cd6cab5d237f7863bc41cab2211356795de347c9cbd041d184 |
 | ok | incman verify-bundle (with replay) | OK  head seq 264 hash 12719598519cb2cd6cab5d237f7863bc41cab2211356795de347c9cbd041d184 |
 | ok | tampered bundle FAILS | seq 5: hash_mismatch: stored hash does not match the body |
