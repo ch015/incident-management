@@ -1,8 +1,8 @@
 {
   "incman": "incman 0.3.0",
   "case_id": "IR-2026-0003",
-  "seconds": 2.2,
-  "checks": 56,
+  "seconds": 2.4,
+  "checks": 60,
   "failed": [],
   "chainsaw_lines": 493,
   "hayabusa_lines": 1585,
@@ -23,7 +23,7 @@
       "step": "cli user add",
       "ok": true,
       "rc": 0,
-      "seconds": 0.063,
+      "seconds": 0.082,
       "stdout": [
         "added resp (responder); web token (shown once): incman_<redacted>"
       ],
@@ -32,38 +32,38 @@
     {
       "step": "server started",
       "ok": true,
-      "line": "incman 0.3.0 web UI for $WORK/e2e/ws on http://127.0.0.1:58502/ (Ctrl-C to stop)"
+      "line": "incman 0.3.0 web UI for $WORK/e2e/ws on http://127.0.0.1:52454/ (Ctrl-C to stop)"
     },
     {
       "step": "lead logs in",
       "ok": true,
       "status": 200,
-      "ms": 38.6,
+      "ms": 52.7,
       "flash": []
     },
     {
       "step": "responder logs in",
       "ok": true,
       "status": 200,
-      "ms": 1.6,
+      "ms": 3.5,
       "flash": []
     },
     {
       "step": "import Chainsaw Sigma detections over HTTP (one case per host, level >= high)",
       "ok": true,
       "status": 200,
-      "ms": 132.7,
+      "ms": 115.0,
       "flash": [
-        "493 records: 493 imported into 15 case(s), 0 duplicates, 0 rejected"
+        "493 records: 493 imported into 15 case(s), 0 imported before, 0 repeated in the file, 0 rejected"
       ]
     },
     {
       "step": "list cases (CLI, server running)",
       "ok": true,
       "rc": 0,
-      "seconds": 0.063,
+      "seconds": 0.069,
       "stdout": [
-        "    \"updated_at\": 1796213216351",
+        "    \"updated_at\": 1796216004120",
         "  }",
         "]"
       ],
@@ -73,7 +73,7 @@
       "step": "chosen case",
       "ok": true,
       "case_id": "IR-2026-0003",
-      "title": "MSEDGEWIN10 (227 alerts)",
+      "title": "MSEDGEWIN10",
       "alerts": 227,
       "cases": 15,
       "alerts_total": 493
@@ -82,28 +82,28 @@
       "step": "lead note 0 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 7.3,
+      "ms": 10.2,
       "flash": []
     },
     {
       "step": "assign decide-true-positive to resp",
       "ok": true,
       "status": 200,
-      "ms": 9.7,
+      "ms": 16.2,
       "flash": []
     },
     {
       "step": "lead note 1 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 8.6,
+      "ms": 12.4,
       "flash": []
     },
     {
       "step": "step review-detections",
       "ok": true,
       "status": 200,
-      "ms": 9.6,
+      "ms": 10.0,
       "flash": [
         "review-detections done"
       ]
@@ -112,14 +112,14 @@
       "step": "lead note 2 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 9.0,
+      "ms": 13.3,
       "flash": []
     },
     {
       "step": "move to triage",
       "ok": true,
       "status": 200,
-      "ms": 8.2,
+      "ms": 13.9,
       "flash": [
         "now in triage"
       ]
@@ -128,14 +128,14 @@
       "step": "lead note 3 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 8.0,
+      "ms": 10.0,
       "flash": []
     },
     {
       "step": "soft gate stops containment",
       "ok": true,
       "status": 200,
-      "ms": 8.0,
+      "ms": 8.4,
       "flash": [
         "move to containment needs confirmation (soft gate); open critical steps: decide-true-positive, scope-hosts-accounts"
       ]
@@ -144,14 +144,14 @@
       "step": "lead note 4 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 9.1,
+      "ms": 13.9,
       "flash": []
     },
     {
       "step": "step decide-true-positive",
       "ok": true,
       "status": 200,
-      "ms": 9.5,
+      "ms": 14.6,
       "flash": [
         "decide-true-positive done"
       ]
@@ -160,14 +160,14 @@
       "step": "lead note 5 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 8.0,
+      "ms": 11.0,
       "flash": []
     },
     {
       "step": "step scope-hosts-accounts",
       "ok": true,
       "status": 200,
-      "ms": 10.7,
+      "ms": 11.9,
       "flash": [
         "scope-hosts-accounts done"
       ]
@@ -176,14 +176,14 @@
       "step": "lead note 6 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 11.3,
+      "ms": 16.2,
       "flash": []
     },
     {
       "step": "move to containment",
       "ok": true,
       "status": 200,
-      "ms": 7.9,
+      "ms": 19.0,
       "flash": [
         "now in containment"
       ]
@@ -192,21 +192,21 @@
       "step": "lead note 7 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 19.6,
+      "ms": 15.4,
       "flash": []
     },
     {
       "step": "lead note 8 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 6.5,
+      "ms": 7.9,
       "flash": []
     },
     {
       "step": "register source EVTX as evidence (PanacheSysmon_vs_AtomicRedTeam01.evtx)",
       "ok": true,
       "status": 200,
-      "ms": 27.3,
+      "ms": 19.7,
       "flash": [
         "evidence E002 sha256 6903dff9f218fa027c704c8c445b74e08b952c8d71be79bd0327f1e792d4aa01"
       ]
@@ -215,42 +215,42 @@
       "step": "lead note 9 (concurrent)",
       "ok": true,
       "status": 200,
-      "ms": 9.7,
+      "ms": 9.9,
       "flash": []
     },
     {
       "step": "custody transfer to lead",
       "ok": true,
       "status": 200,
-      "ms": 9.0,
+      "ms": 11.9,
       "flash": []
     },
     {
       "step": "back-dated note",
       "ok": true,
       "status": 200,
-      "ms": 5.5,
+      "ms": 19.8,
       "flash": []
     },
     {
       "step": "fact severity",
       "ok": true,
       "status": 200,
-      "ms": 7.5,
+      "ms": 49.3,
       "flash": []
     },
     {
       "step": "observable",
       "ok": true,
       "status": 200,
-      "ms": 6.0,
+      "ms": 12.2,
       "flash": []
     },
     {
       "step": "step isolate-host",
       "ok": true,
       "status": 200,
-      "ms": 12.4,
+      "ms": 10.1,
       "flash": [
         "isolate-host done"
       ]
@@ -259,7 +259,7 @@
       "step": "step collect-triage-data",
       "ok": true,
       "status": 200,
-      "ms": 6.9,
+      "ms": 8.0,
       "flash": [
         "collect-triage-data done"
       ]
@@ -268,7 +268,7 @@
       "step": "skip request reset-used-accounts",
       "ok": true,
       "status": 200,
-      "ms": 13.6,
+      "ms": 9.4,
       "flash": [
         "skip of reset-used-accounts requested; a lead other than you must approve"
       ]
@@ -277,7 +277,7 @@
       "step": "responder cannot approve",
       "ok": true,
       "status": 200,
-      "ms": 7.1,
+      "ms": 6.4,
       "flash": [
         "resp has role responder; this needs lead"
       ]
@@ -286,14 +286,14 @@
       "step": "lead approves skip",
       "ok": true,
       "status": 200,
-      "ms": 12.3,
+      "ms": 6.0,
       "flash": []
     },
     {
       "step": "move to eradication",
       "ok": true,
       "status": 200,
-      "ms": 11.3,
+      "ms": 10.0,
       "flash": [
         "now in eradication"
       ]
@@ -302,7 +302,7 @@
       "step": "step remove-malicious-artifacts",
       "ok": true,
       "status": 200,
-      "ms": 7.0,
+      "ms": 16.5,
       "flash": [
         "remove-malicious-artifacts done"
       ]
@@ -311,7 +311,7 @@
       "step": "move to recovery",
       "ok": true,
       "status": 200,
-      "ms": 10.9,
+      "ms": 5.8,
       "flash": [
         "now in recovery"
       ]
@@ -320,7 +320,7 @@
       "step": "step restore-host",
       "ok": true,
       "status": 200,
-      "ms": 6.0,
+      "ms": 6.3,
       "flash": [
         "restore-host done"
       ]
@@ -329,7 +329,7 @@
       "step": "move to post_incident",
       "ok": true,
       "status": 200,
-      "ms": 18.5,
+      "ms": 9.6,
       "flash": [
         "now in post_incident"
       ]
@@ -338,7 +338,7 @@
       "step": "step tune-detections",
       "ok": true,
       "status": 200,
-      "ms": 16.1,
+      "ms": 5.7,
       "flash": [
         "tune-detections done"
       ]
@@ -347,7 +347,7 @@
       "step": "step lessons-learned",
       "ok": true,
       "status": 200,
-      "ms": 8.5,
+      "ms": 9.4,
       "flash": [
         "lessons-learned done"
       ]
@@ -356,7 +356,7 @@
       "step": "lead closes the case",
       "ok": true,
       "status": 200,
-      "ms": 9.4,
+      "ms": 5.7,
       "flash": [
         "case closed"
       ]
@@ -364,41 +364,41 @@
     {
       "step": "report.html over HTTP",
       "ok": true,
-      "bytes": 75771,
-      "ms": 31.3
+      "bytes": 75719,
+      "ms": 17.6
     },
     {
       "step": "report.md over HTTP",
       "ok": true,
-      "bytes": 60255,
-      "ms": 26.2
+      "bytes": 62133,
+      "ms": 16.7
     },
     {
       "step": "report.json over HTTP",
       "ok": true,
-      "bytes": 196345,
-      "ms": 31.4
+      "bytes": 196306,
+      "ms": 11.4
     },
     {
       "step": "report: closed, no open critical step, verification OK",
       "ok": true,
       "verification": "replay: OK",
-      "anchors": 36,
+      "anchors": 35,
       "events": 265
     },
     {
       "step": "verify page",
       "ok": true,
-      "ms": 21.5
+      "ms": 12.3
     },
     {
       "step": "import Hayabusa detections (CLI, server running)",
       "ok": true,
       "rc": 0,
-      "seconds": 0.603,
+      "seconds": 0.182,
       "stdout": [
-        "  \"rejected\": 0,",
-        "  \"seconds\": 0.415",
+        "  \"seconds\": 0.112,",
+        "  \"unknown_level\": 0",
         "}"
       ],
       "stderr": []
@@ -409,7 +409,49 @@
       "records": 1585,
       "imported": 635,
       "filtered": 948,
-      "seconds": 0.415,
+      "seconds": 0.112,
+      "formats": {
+        "hayabusa": 1585
+      }
+    },
+    {
+      "step": "parse hayabusa.csv (dry run)",
+      "ok": true,
+      "rc": 0,
+      "seconds": 0.177,
+      "stdout": [
+        "  \"seconds\": 0.071,",
+        "  \"unknown_level\": 0",
+        "}"
+      ],
+      "stderr": []
+    },
+    {
+      "step": "hayabusa.csv: every record read",
+      "ok": true,
+      "records": 1585,
+      "rejected": 0,
+      "formats": {
+        "hayabusa": 1585
+      }
+    },
+    {
+      "step": "parse hayabusa.json (dry run)",
+      "ok": true,
+      "rc": 0,
+      "seconds": 0.689,
+      "stdout": [
+        "  \"seconds\": 0.632,",
+        "  \"unknown_level\": 0",
+        "}"
+      ],
+      "stderr": []
+    },
+    {
+      "step": "hayabusa.json: every record read",
+      "ok": true,
+      "records": 1585,
+      "rejected": 0,
       "formats": {
         "hayabusa": 1585
       }
@@ -423,9 +465,9 @@
       "step": "cli export IR-2026-0003",
       "ok": true,
       "rc": 0,
-      "seconds": 0.244,
+      "seconds": 0.082,
       "stdout": [
-        "wrote bundle $WORK/e2e/bundle: 265 records, head 97ed8f62c66c87a9…, 10 files",
+        "wrote bundle $WORK/e2e/bundle: 265 records, head 12719598519cb2cd…, 10 files",
         "check it anywhere with: python3 $WORK/e2e/bundle/verify_bundle.py $WORK/e2e/bundle"
       ],
       "stderr": []
@@ -435,18 +477,18 @@
       "ok": true,
       "rc": 0,
       "stdout": [
-        "case IR-2026-0003: 265 records; anchors 36/36 matched ($WORK/e2e/bundle/anchors.jsonl); HMAC checked; evidence files checked: 2",
-        "OK  head seq 264 hash 97ed8f62c66c87a9bb8fa405dbb3816df2622c7c560a04f3b0bc900e5efb2f9d"
+        "case IR-2026-0003: 265 records; anchors 35/35 matched ($WORK/e2e/bundle/anchors.jsonl); HMAC checked; evidence files checked: 2",
+        "OK  head seq 264 hash 12719598519cb2cd6cab5d237f7863bc41cab2211356795de347c9cbd041d184"
       ]
     },
     {
       "step": "incman verify-bundle (with replay)",
       "ok": true,
       "rc": 0,
-      "seconds": 0.103,
+      "seconds": 0.068,
       "stdout": [
-        "case IR-2026-0003: 265 records; anchors 36/36 matched; HMAC checked; evidence files 2; replay OK",
-        "OK  head seq 264 hash 97ed8f62c66c87a9bb8fa405dbb3816df2622c7c560a04f3b0bc900e5efb2f9d"
+        "case IR-2026-0003: 265 records; anchors 35/35 matched; HMAC checked; evidence files 2; replay OK",
+        "OK  head seq 264 hash 12719598519cb2cd6cab5d237f7863bc41cab2211356795de347c9cbd041d184"
       ],
       "stderr": []
     },
@@ -455,7 +497,7 @@
       "ok": true,
       "rc": 1,
       "stdout": [
-        "case IR-2026-0003: 265 records; anchors 36/36 matched ($WORK/e2e/bundle-tampered/anchors.jsonl); HMAC not checked (no key); evidence files checked: 2",
+        "case IR-2026-0003: 265 records; anchors 35/35 matched ($WORK/e2e/bundle-tampered/anchors.jsonl); HMAC not checked (no key); evidence files checked: 2",
         "FAILED  2 finding(s)",
         "  seq None: bundle_file_changed: records.jsonl",
         "  seq 5: hash_mismatch: stored hash does not match the body"
@@ -465,9 +507,9 @@
       "step": "incman ws verify (every case)",
       "ok": true,
       "rc": 0,
-      "seconds": 0.236,
+      "seconds": 0.133,
       "stdout": [
-        "verified 16 cases, 1226 records in 0.12s: 16 OK, 0 FAILED"
+        "verified 16 cases, 1226 records in 0.08s: 16 OK, 0 FAILED"
       ],
       "stderr": []
     }
