@@ -48,6 +48,20 @@ jobs:
           done
           cmp "$RUNNER_TEMP/rq3-a/custody-matrix.json" "$RUNNER_TEMP/rq3-b/custody-matrix.json"
           uv run incman experiment run experiments/rq4-exceptions.yaml --out "$RUNNER_TEMP/rq4" --sample 3
+      - name: Install as a tool and run the user path on fixture alerts
+        run: |
+          export UV_TOOL_DIR="$RUNNER_TEMP/uv-tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/bin"
+          uv tool install .
+          export PATH="$RUNNER_TEMP/bin:$PATH" INCMAN_WORKSPACE="$RUNNER_TEMP/ws" INCMAN_USER=lead
+          incman --version
+          incman init "$INCMAN_WORKSPACE" --user lead > /dev/null
+          incman alert import tests/fixtures/alerts/chainsaw-synthetic.jsonl --playbook suspicious-host-activity --group-by host
+          case_id=$(incman case list --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["case_id"])')
+          incman step done "$case_id" review-detections
+          incman report "$case_id" --format html --out "$RUNNER_TEMP/report.html" --fail-on-unverified
+          incman export "$case_id" --out "$RUNNER_TEMP/bundle"
+          python3 -I "$RUNNER_TEMP/bundle/verify_bundle.py" "$RUNNER_TEMP/bundle" --mac-key-file "$INCMAN_WORKSPACE/keys/mac.key"
+          incman ws verify
 
   reference-vectors:
     # Network step kept apart from the test job: downloads RFC 8785 reference
@@ -88,3 +102,33 @@ jobs:
         with:
           name: v0.2-results
           path: results/v0.2
+
+  real-use:
+    # Manual only: downloads pinned public tools and data (Chainsaw, SigmaHQ rules,
+    # Hayabusa, EVTX-ATTACK-SAMPLES; SHA-256 checked, nothing redistributed), runs the
+    # detections, then the HTTP end-to-end check and the 1,000-case benchmark against
+    # the installed CLI. No secrets. Logs are uploaded as an artifact.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: |
+          export UV_TOOL_DIR="$RUNNER_TEMP/uv-tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/bin"
+          uv tool install .
+          cache="$RUNNER_TEMP/realuse"
+          bash scripts/realuse/fetch.sh "$cache"
+          bash scripts/realuse/detect.sh "$cache"
+          uv run python scripts/realuse/http_e2e.py --incman "$RUNNER_TEMP/bin/incman" --cache "$cache" --work "$RUNNER_TEMP/e2e"
+          uv run python scripts/bench_workspace.py --dir "$RUNNER_TEMP/bench/ws" --cases 1000 --http-seconds 60 --out "$RUNNER_TEMP/e2e/out/bench.json"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-use
+          path: ${{ runner.temp }}/e2e/out
