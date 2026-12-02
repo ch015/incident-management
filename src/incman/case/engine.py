@@ -270,6 +270,15 @@ class CaseEngine:
             raise CaseError(f"step {step_id!r} already has an open skip request")
         return self._emit("skip_requested", actor, {"step_id": step_id, "reason": reason})
 
+    def withdraw_skip(self, step_id: str, *, actor: str) -> Event:
+        """The requester takes back an open skip request (e.g. no second lead to approve it)."""
+        pending = self.state.skip_requests.get(step_id)
+        if pending is None:
+            raise CaseError(f"step {step_id!r} has no open skip request")
+        if not same_person(actor, pending["actor"]):
+            raise CaseError("only the requester can withdraw a skip request")
+        return self._emit("skip_withdrawn", actor, {"step_id": step_id, "request_seq": pending["seq"]})
+
     def reject_skip(self, step_id: str, *, actor: str, reason: str) -> Event:
         pending = self.state.skip_requests.get(step_id)
         if pending is None:

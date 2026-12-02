@@ -21,7 +21,8 @@ of open critical steps differs from the recomputed one), and for evidence
 (a transfer whose ``from`` is not the current custodian), and for the v0.3
 workspace ``skip_request_mismatch`` (a skip that names a request which is
 not the open request for that step by the same actor) and
-``assign_resolved_step``.
+``assign_resolved_step``, ``skip_withdrawn_by_other`` (only the requester may
+withdraw a skip request, v0.3 review V3-m11).
 
 ``ReplayError`` is raised only for a wrong or missing playbook, which is a
 caller error rather than a property of the log.
@@ -117,6 +118,7 @@ KNOWN_TYPES = frozenset(
         "step_assigned",
         "skip_requested",
         "skip_rejected",
+        "skip_withdrawn",
     }
 )
 
@@ -285,6 +287,14 @@ def _apply(state: CaseState, event: Event, playbook: Playbook | None) -> None:
             raise _Violation("skip_request_mismatch")
         if same_person(event.actor, pending["actor"]):
             raise _Violation("skip_without_approval")
+        del state.skip_requests[step_id]
+    elif t == "skip_withdrawn":
+        step_id = p["step_id"]
+        pending = state.skip_requests.get(step_id)
+        if pending is None or pending["seq"] != p["request_seq"]:
+            raise _Violation("skip_request_mismatch")
+        if not same_person(event.actor, pending["actor"]):
+            raise _Violation("skip_withdrawn_by_other")
         del state.skip_requests[step_id]
     elif t == "case_closed":
         if state.phase != Phase.POST_INCIDENT:

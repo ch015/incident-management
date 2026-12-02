@@ -87,6 +87,8 @@ def describe(event: Event) -> str:
             return f"step {p['step_id']} assigned to {p['assignee']}"
         case "skip_requested":
             return f"skip requested for {p['step_id']}: {p['reason']}"
+        case "skip_withdrawn":
+            return f"skip request for {p['step_id']} withdrawn"
         case "skip_rejected":
             return f"skip request for {p['step_id']} rejected: {p.get('reason', '')}"
         case "case_closed":
