@@ -39,8 +39,8 @@ from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from .anchor import AnchorRecord, HmacSigner
-from .canon import CanonicalizationError, canonical_bytes
-from .event import BODY_FIELDS, body_errors, genesis_hash, hash_body
+from .canon import CanonicalizationError, canonical_bytes, sha256_hex
+from .event import BODY_FIELDS, body_errors, genesis_hash
 from .store import RawRecord
 
 if TYPE_CHECKING:
@@ -118,7 +118,7 @@ def verify_records(
             findings.append(Finding("malformed", rec.seq, "; ".join(errors)))
         if canonical != rec.body.encode("utf-8"):
             findings.append(Finding("not_canonical", rec.seq, "stored body is not in canonical form"))
-        if hash_body(body) != rec.hash:
+        if sha256_hex(canonical) != rec.hash:  # = hash_body(body), without serialising twice
             findings.append(Finding("hash_mismatch", rec.seq, "stored hash does not match the body"))
         if not isinstance(body, dict) or set(body) != set(BODY_FIELDS):
             expected_prev = rec.hash

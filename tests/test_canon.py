@@ -80,3 +80,42 @@ def test_integers_that_need_float_rounding_are_refused(value):
     # JCS would print 2**68 as 295147905179352830000 (rounded); the project refuses instead.
     with pytest.raises(CanonicalizationError):
         canonical_bytes(value)
+
+
+# -- v0.3 fast path ------------------------------------------------------------------------
+from hypothesis import given as _given, settings as _settings, strategies as _st  # noqa: E402
+
+_ANY_TEXT = _st.text(alphabet=_st.characters(blacklist_categories=("Cs",)), max_size=12) | _st.sampled_from(
+    ["", "￿", "\U0001f600", "a b", "\x7f", "\x00\x1f", "한글", "é", "\U00010000z", "퟿"]
+)
+_VALUES = _st.recursive(
+    _st.booleans() | _st.integers(min_value=-(2**53) + 1, max_value=2**53 - 1) | _ANY_TEXT,
+    lambda inner: _st.lists(inner, max_size=4) | _st.dictionaries(_ANY_TEXT, inner, max_size=4),
+    max_leaves=15,
+)
+
+
+@_settings(max_examples=1500, deadline=None)
+@_given(_VALUES)
+def test_fast_path_equals_rfc8785(value):
+    """canonical_bytes (fast path or fallback) == rfc8785.dumps of the normalised value."""
+    import rfc8785
+
+    from incman.core.canon import CanonicalizationError, canonical_bytes, normalize
+
+    try:
+        norm = normalize(value)
+    except CanonicalizationError:
+        return
+    assert canonical_bytes(value) == rfc8785.dumps(norm)
+
+
+def test_fast_path_key_order_above_bmp():
+    """U+E000.. sorts after astral characters in UTF-16 but before them by code point."""
+    import rfc8785
+
+    from incman.core.canon import canonical_bytes
+
+    value = {"": 1, "\U0001f600": 2, "a": 3}
+    assert canonical_bytes(value) == rfc8785.dumps(value)
+    assert canonical_bytes(value).index("\U0001f600".encode()) < canonical_bytes(value).index("".encode())

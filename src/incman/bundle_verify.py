@@ -71,7 +71,33 @@ def _jcs_string(s: str) -> str:
 
 
 def jcs(value: Any) -> str:
-    """RFC 8785 for objects, arrays, strings, integers in the IEEE-754 safe range, booleans and null."""
+    """RFC 8785 for objects, arrays, strings, integers in the IEEE-754 safe range, booleans and null.
+
+    Fast path: the standard library encoder gives the same text when there are no
+    floats or out-of-range integers and every output character is below U+D800
+    (then code point order = UTF-16 order, and the escapes coincide). Otherwise
+    the explicit serialiser below is used.
+    """
+    if _plain(value):
+        text = json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        if text.isascii() or max(text) < "\ud800":
+            return text
+    return _jcs(value)
+
+
+def _plain(value: Any) -> bool:
+    if isinstance(value, bool) or value is None or isinstance(value, str):
+        return True
+    if isinstance(value, int):
+        return abs(value) <= MAX_SAFE
+    if isinstance(value, list):
+        return all(_plain(v) for v in value)
+    if isinstance(value, dict):
+        return all(isinstance(k, str) for k in value) and all(_plain(v) for v in value.values())
+    return False
+
+
+def _jcs(value: Any) -> str:
     if value is None:
         return "null"
     if value is True:
@@ -87,10 +113,10 @@ def jcs(value: Any) -> str:
     if isinstance(value, str):
         return _jcs_string(value)
     if isinstance(value, list):
-        return "[" + ",".join(jcs(v) for v in value) + "]"
+        return "[" + ",".join(_jcs(v) for v in value) + "]"
     if isinstance(value, dict):
         keys = sorted(value, key=lambda k: k.encode("utf-16-be"))
-        return "{" + ",".join(_jcs_string(k) + ":" + jcs(value[k]) for k in keys) + "}"
+        return "{" + ",".join(_jcs_string(k) + ":" + _jcs(value[k]) for k in keys) + "}"
     raise NotCanonical(f"unsupported type {type(value).__name__}")
 
 

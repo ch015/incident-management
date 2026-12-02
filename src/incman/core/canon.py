@@ -17,6 +17,7 @@ with RFC 8785 (JSON Canonicalization Scheme) via the ``rfc8785`` package:
 from __future__ import annotations
 
 import hashlib
+import json
 import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -67,8 +68,22 @@ def normalize(value: Any, path: str = "$") -> Any:
 
 
 def canonical_bytes(value: Any) -> bytes:
-    """Normalise ``value`` and serialise it with RFC 8785."""
-    return rfc8785.dumps(normalize(value))
+    """Normalise ``value`` and serialise it with RFC 8785.
+
+    Fast path (v0.3): after normalisation a value holds only objects, arrays,
+    strings, safe integers and booleans. For those, ``json.dumps`` with sorted
+    keys and no whitespace produces the RFC 8785 bytes whenever every character
+    of the output is below U+D800: key order by code point then equals order by
+    UTF-16 code unit, and both escape exactly ``"``, ``\\`` and the C0 controls
+    (``\\b \\f \\n \\r \\t`` by name, the rest as lower-case ``\\u00xx``).
+    Any other output (surrogates, characters from U+E000 up, astral planes) goes
+    through the ``rfc8785`` package. A property test compares the two paths.
+    """
+    norm = normalize(value)
+    text = json.dumps(norm, ensure_ascii=False, separators=(",", ":"), sort_keys=True, allow_nan=False)
+    if text.isascii() or max(text) < "\ud800":
+        return text.encode("utf-8")
+    return rfc8785.dumps(norm)
 
 
 def sha256_hex(data: bytes) -> str:
