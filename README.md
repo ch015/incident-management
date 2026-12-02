@@ -1,25 +1,167 @@
 # incident-management
 
-> **상태: v0.2 (합성 실험 경로 구현).** 설계 문서는 [DESIGN.md](DESIGN.md)에 있다. 실제로 되는 것과 안 되는 것은 아래 [v0.2에서 되는 것과 안 되는 것](#v02에서-되는-것과-안-되는-것)에, 실제로 돌린 결과는 [v0.2 결과](#v02-결과-합성-시나리오)에 있다. **실제 LLM 결과와 사람 실험 결과는 없다.** 독립 설계 검토를 반영했다(검토 기록은 저장소 밖에 별도 보관).
+> **상태: v0.3.0.** 보안 사고 대응팀이 **자기 컴퓨터에서 자기 데이터로** 쓰는 로컬 사건 관리 도구와, 그 엔진으로 돌리는 연구 실험(v0.1~v0.2)이 한 저장소에 있다. 실제로 되는 것과 안 되는 것은 [v0.3에서 되는 것과 안 되는 것](#v03에서-되는-것과-안-되는-것)에, 공개 데이터로 끝까지 돌려 본 기록은 [docs/real-use/](docs/real-use/README.md)에 있다. 설계는 [DESIGN.md](DESIGN.md)(§8.6이 v0.3), 변경 내역은 [CHANGELOG.md](CHANGELOG.md), 취약점 보고는 [SECURITY.md](SECURITY.md).
 
-보안 사고 대응 수명주기(탐지 → 분류 → 격리 → 근절 → 복구 → 사후검토)를 다루는 **연구용 오픈소스 사고 관리 엔진**이다. 다음 질문에 답하는 것이 목표다.
+`incman`은 사건마다 append-only 해시 체인 로그(RFC 8785 JSON + SHA-256, 외부 앵커와 HMAC)를 남기면서 다음을 한다.
+
+- 경보 파일(Chainsaw·Hayabusa의 Sigma 탐지 결과, 일반 JSON·NDJSON·CSV)을 가져와 사건을 연다.
+- 플레이북(묶음 8종 포함)으로 단계를 진행한다. 단계 담당자, 게이트(none/soft/hard), 건너뜀 요청과 다른 사람의 승인, 실시간 경과 시계.
+- 증거 파일을 해시로 등록하고 보관 이력(custody)을 남긴다. 메모와 자동 타임라인.
+- 보고서(Markdown, 단일 HTML, JSON)와, 표준 라이브러리만으로 검증되는 사건 번들을 내보낸다.
+- 같은 일을 CLI와 로컬 웹 UI(127.0.0.1 전용, 토큰 로그인, CSRF 방지) 양쪽에서 할 수 있다.
+
+## 내 데이터로 5분 안에 써 보기
+
+필요한 것: [uv](https://docs.astral.sh/uv/)(0.12 이상에서 확인). Python 3.12~3.14는 uv가 맞춰 준다. 외부 서비스·계정·네트워크 접속은 필요 없다.
+
+**1. 설치** (CLI 하나, 의존성은 `pyyaml`, `rfc8785` 둘)
+
+```sh
+uv tool install git+https://github.com/ch015/incident-management
+incman --version                      # incman 0.3.0
+```
+
+clone해 두었다면 `uv tool install ./incident-management`도 된다. 확인한 것은 uv tool 설치(로컬 clone 경로)다. `pipx install git+…`도 같은 패키지를 설치하지만 이번에 확인하지 않았다.
+
+**2. 작업 공간 만들기** (사용자·역할·키·플레이북)
+
+```sh
+incman init ~/ir --user alice --name "Alice"      # alice = lead. 웹 토큰이 한 번 출력된다(보관)
+export INCMAN_WORKSPACE=~/ir INCMAN_USER=alice
+incman user add bob --role responder              # bob의 토큰 출력. 역할: viewer / responder / lead
+```
+
+**3. 경보로 사건 열기** (가진 형식 그대로)
+
+```sh
+# Chainsaw: chainsaw hunt EVTX_DIR -s sigma/rules -m mappings/sigma-event-logs-all.yml --jsonl -o hits.jsonl
+incman alert import hits.jsonl --playbook suspicious-host-activity --group-by host --min-level high
+# Hayabusa: hayabusa dfir-timeline -d EVTX_DIR -t jsonl -o hayabusa.jsonl   (CSV 출력도 됨)
+incman alert import hayabusa.jsonl --case IR-2026-0001          # 기존 사건에 추가
+# 일반 JSON/NDJSON/CSV: 흔한 필드 이름(title, rule.name, @timestamp, host.name, severity …)은 자동,
+# 아니면 위치를 지정
+incman alert import siem-export.json --map title=detector --map time=when --map host=box --dry-run
+# 경보 없이 직접
+incman case open --title "Leaked access key in a public repo" --playbook cloud-access-key-exposure --severity high
+```
+
+같은 파일을 다시 가져오면 이미 가져온 경보는 건너뛴다. 입력 파일 자체가 증거로 등록되고, 경보마다 파일의 줄 번호와 원시 레코드 SHA-256이 남는다.
+
+**4. 사건 진행**
+
+```sh
+incman case list
+incman step list IR-2026-0001
+incman step done IR-2026-0001 review-detections --note "true positive"
+incman phase IR-2026-0001 next                         # soft 게이트: 열린 치명 단계가 있으면 거부(종료 코드 3)
+incman step skip IR-2026-0001 reset-used-accounts --reason "no live accounts" --as bob
+incman step approve IR-2026-0001 reset-used-accounts   # 요청자가 아닌 lead만
+incman evidence add IR-2026-0001 ./memory.raw --description "memory image"
+incman evidence transfer IR-2026-0001 E002 --to bob --reason "analysis"
+incman note IR-2026-0001 "user reported slowness" --at 2026-12-01T09:30:00Z
+incman fact IR-2026-0001 severity critical
+```
+
+**5. 웹 UI** (같은 작업을 브라우저에서)
+
+```sh
+incman serve                     # http://127.0.0.1:8765  사용자 id + 토큰으로 로그인
+```
+
+**6. 보고서, 번들, 검증, 백업**
+
+```sh
+incman report IR-2026-0001 --format html --out IR-2026-0001.html     # md / html / json
+incman export IR-2026-0001 --out bundle-IR-2026-0001                 # 다른 사람에게 넘길 묶음
+python3 bundle-IR-2026-0001/verify_bundle.py bundle-IR-2026-0001     # incman 없이 검증(표준 라이브러리만)
+incman ws verify                                                      # 모든 사건: 체인·앵커·HMAC·증거·플레이북 규칙
+incman backup --out ir-backup.tar.gz                                  # 서버 실행 중에도 일관된 사본(키 제외)
+```
+
+모든 명령에 `--help`가 있고, 데이터를 내는 명령은 `--json`을 받는다.
+
+**종료 코드(CI용)**
+
+| 코드 | 뜻 |
+|---|---|
+| 0 | 성공 |
+| 1 | 검사 FAILED: 검증 발견 사항(`ws verify`, `verify-bundle`, `report --fail-on-unverified`), 경보 레코드 일부 거부 |
+| 2 | 오류: 잘못된 입력, 파일·사건 없음 |
+| 3 | 거부: 게이트(soft 확인 필요, hard 차단), 역할 부족, 엔진 규칙(이미 끝난 단계 등). 게이트 정지 자체는 사건 로그에 남는다 |
+
+**입력 형식과 확인 수준**
+
+| 형식 | 받는 것 | 확인 |
+|---|---|---|
+| Chainsaw | `hunt --jsonl` / `--json`(aggregate 포함) | **실사용 검증됨**: Chainsaw 2.18.1 + SigmaHQ r2026-07-01을 공개 EVTX 샘플 278개에 돌린 출력 493건 전부 가져옴([docs/real-use](docs/real-use/README.md)) |
+| Hayabusa | `dfir-timeline -t jsonl` / `json`, 기본 CSV | **실사용 검증됨**(JSONL): Hayabusa 4.5.1 출력 1,585건 전부 파싱. CSV는 합성 fixture로만 확인 |
+| 일반 JSON / NDJSON / CSV | 배열, 줄 단위, 단일 객체, `alerts`·`hits`·`detections`·`results`·`matches` 아래 목록, 헤더 있는 CSV. `--map FIELD=PATH` | 합성 fixture로만 확인(ECS 비슷한 필드 포함) |
+
+NDJSON·CSV는 줄 단위로 읽는다. 통째 JSON은 256 MiB를 넘으면 거부하고 NDJSON 변환을 안내한다(`jq -c '.[]'`). 잘못된 레코드는 줄 번호와 함께 보고하고 건너뛴다(`--strict`면 멈춤).
+
+**실측 처리량** (MacBook, Apple Silicon 12코어, macOS 26.5, Python 3.12; 수치 원본은 [docs/real-use/](docs/real-use/README.md))
+
+| 작업 | 측정값 |
+|---|---|
+| 실제 Chainsaw 출력 493건(1.4 MB) HTTP 업로드·가져오기 | 133 ms, 사건 15건 생성 |
+| 경보 10만 건(300 MB NDJSON) 가져오기 | 24.6초(약 4,000 경보/초), 최대 메모리 666 MB |
+| 사건 1,000건·이벤트 99,800개 전체 검증 | 8.62초(11,580 이벤트/초) |
+| 웹 UI 2명 동시 60초 | 101.8 req/s, 오류 0, p95: 목록 26.47 ms, 사건 화면 24.06 ms, 메모 쓰기 40.64 ms |
+
+같은 기계에서도 부하에 따라 두 배 가까이 달랐다(다른 실행에서는 203 req/s, p95 33 ms 이하).
+
+**보안 요약.** 웹 UI는 loopback에만 바인딩하고(다른 주소는 거부) `Host` 헤더를 검사한다. 토큰 로그인(해시만 저장), `HttpOnly; SameSite=Strict` 세션, 모든 POST에 CSRF 토큰과 같은 출처 검사, 로그인 실패 제한, 업로드 크기 제한, 인라인 스크립트 없는 CSP. TLS는 없다. 원격에서 쓰려면 SSH 터널을 쓴다. CLI의 `--as`는 신뢰되므로(파일 쓰기 권한이 곧 경계) 역할 검사는 실수 방지용이다. 앵커 파일(`anchors/anchors.jsonl`)을 정기적으로 다른 곳에 복사해 두어야 작업 공간 전체를 고칠 수 있는 사람의 변조까지 잡힌다. 자세히는 [SECURITY.md](SECURITY.md).
+
+**개인정보.** 작업 공간에는 사건 데이터(경보에 든 호스트·계정 이름, 증거 파일)가 그대로 저장된다. 암호화된 디스크에 두고, 작업 공간 디렉터리는 `incman init`이 0700으로 만든다. 저장소 자체에는 실제 사고 데이터가 없다.
+
+## v0.3에서 되는 것과 안 되는 것
+
+**되는 것 (실사용 경로)**
+
+| 기능 | 위치 | 확인 |
+|---|---|---|
+| 작업 공간: 사용자·역할(viewer/responder/lead)·토큰 해시, HMAC 키, 앵커, 증거 저장소, 플레이북 사본 | `workspace/` | 테스트 + 실사용 검증 |
+| 경보 가져오기: Chainsaw, Hayabusa, 일반 JSON/NDJSON/CSV, 묶기(호스트·규칙), 중복 건너뜀, 입력 파일 증거 등록 | `alerts/`, `workspace/service.py` | Chainsaw·Hayabusa(JSONL)는 실사용 검증, 나머지는 fixture |
+| 단계 담당, 건너뜀 요청 → 다른 lead 승인/거절, soft/hard 게이트, 단계 이동(뒤로 가기 포함), 종결 | `case/`, `workspace/` | 테스트 + HTTP 실사용 검증 |
+| 증거 등록(스트리밍 해시, 읽기 전용 저장)·보관 이력·내려받기, 메모(과거 시각), 관찰값, 사실 | 같음 | 같음 |
+| 보고서 Markdown/HTML/JSON, 사건 번들 + 독립 검증기, 백업·복원 | `report/`, `bundle_verify.py`, `workspace/portable.py` | 같음. 변조한 번들이 FAILED 되는 것까지 확인 |
+| 로컬 웹 UI(위 기능 전부, 실시간 경과 시계, 다른 사용자가 바꾸면 알림) | `web/` | 실제 서버에 HTTP로 2명 동시 사용 |
+| 플레이북 묶음 8종 | `src/incman/playbooks/` | 각 플레이북을 hard 게이트에서 끝까지 진행·종결하는 테스트. **현업 대응팀의 검토는 받지 않았다** |
+
+**안 되는 것 (이유)**
+
+- **원격 시스템 연동 없음.** SIEM·EDR·클라우드 API에서 경보를 끌어오지 않고 파일만 받는다. 알림(메일·채팅), SSO, TLS, 다중 서버도 없다. 실제 계정·원격 환경을 건드리는 기능이 없으므로 그런 환경에서 검증한 것도 없다.
+- **사람 사용성 검증 없음.** 웹 UI와 플레이북은 실제 대응팀이 써 보지 않았다. HTTP 검증은 스크립트가 했다(브라우저 없음).
+- **Hayabusa CSV, 일반 JSON/CSV 형식은 합성 fixture로만 확인.** 실제 SIEM 내보내기 파일로는 돌려 보지 않았다.
+- **pipx 설치, Linux·Windows에서의 실행은 확인하지 않았다.** 확인한 환경은 macOS(Apple Silicon). CI(ubuntu)는 수동 job으로만 실사용 검사를 돌릴 수 있게 해 두었고 이번에 돌리지 않았다(원격 저장소에 push하지 않음).
+- **컨테이너 이미지 없음.** 표준 라이브러리 HTTP 서버와 두 개의 순수 Python 의존성뿐이라 이번에는 만들지 않았다.
+- **SARIF 출력 없음.** 사건 관리 결과는 코드 위치를 가리키는 정적 분석 결과가 아니라서 맞지 않는다. 기계용 출력은 JSON이다.
+- **예외(위험 수용) 레지스트리는 사용자 경로에 없다.** 엔진과 RQ4 시뮬레이션에만 있고 CLI·웹 명령은 아직 없다.
+- **사건 삭제·수정 없음.** 로그가 append-only이므로 잘못 쓴 것은 메모로 정정한다.
+- 연구 경로의 제약(아래 "연구·벤치마크")도 그대로다. 실제 LLM 결과와 사람 실험 결과는 없다.
+
+---
+
+# 연구·벤치마크 (v0.1~v0.2)
+
+보안 사고 대응 수명주기(탐지 → 분류 → 격리 → 근절 → 복구 → 사후검토)를 다루는 **연구용 사고 관리 엔진**으로서 다음 질문에 답하는 것이 목표다.
 
 - **플레이북을 구조화**(단계 그래프, 선후 제약, 경고형 게이트)하면 필수 단계 누락이 줄어드는가? 그 대가로 대응 시간이 늘어나는가?
 - 엔진이 **자동으로 만든 타임라인**은 수동 기록보다 완전하고 정확한가?
 - 해시 체인 기반 **증거 연계(chain of custody)** 로그는 공격자 능력과 앵커 방식에 따라 어떤 변조를 탐지하고, 무엇을 탐지하지 못하는가?
 - 위험 수용/예외의 **만료 감사와 자동 재검토**는 수동 추적보다 방치 기간을 줄이는가?
 
-모든 평가는 **합성 시나리오**로 한다. 실제 사고 데이터는 쓰지 않는다. 대응자는 규칙 기반 시뮬레이션 모형, LLM 에이전트, 동의한 사람 참가자이며, 계층마다 주장할 수 있는 범위를 제한한다([DESIGN.md §7.1](DESIGN.md#71-평가-계층)).
+연구 평가는 **합성 시나리오**로 한다. 대응자는 규칙 기반 시뮬레이션 모형, LLM 에이전트, 동의한 사람 참가자이며, 계층마다 주장할 수 있는 범위를 제한한다([DESIGN.md §7.1](DESIGN.md#71-평가-계층)).
 
-## 빠른 시작
+## 연구 경로 빠른 시작
 
 필요한 것: [uv](https://docs.astral.sh/uv/) (0.12 이상에서 확인). Python은 3.12, 3.13, 3.14를 지원하며, 로컬에 없으면 uv가 `.python-version`(3.12)에 맞춰 내려받는다. 의존성은 `uv.lock`으로 고정되어 있다.
 
 ```sh
 git clone https://github.com/ch015/incident-management.git
 cd incident-management
-uv sync --locked                 # 설치 (lock 파일 그대로)
-uv run pytest                    # 전체 테스트 (로컬 fixture만, 네트워크 없음)
+uv sync --locked                 # 개발 설치 (lock 파일 그대로)
+uv run pytest                    # 전체 테스트 (로컬 fixture만, 네트워크 없음; v0.3 경로 포함)
 uv run incman demo --out out/demo
 uv run incman verify out/demo/case.sqlite --case case-demo-7 \
     --anchors out/demo/anchors.jsonl --mac-key-file out/demo/verifier.key \
@@ -109,7 +251,7 @@ uv run pytest tests/test_jcs_reference.py
 - **보류 계열(H-A, H-B)과 비밀 시드 commitment 없음.** 저장소 밖 보관 방식을 정하지 않았다.
 - **사전 등록 문서 초안 없음.** 예산과 표본 크기는 T3a 파일럿 실측이 있어야 정할 수 있다.
 - **TTC_full의 경쟁위험 분석(Aalen–Johansen) 미구현.** 값은 계산하지만 누적발생함수는 내지 않는다.
-- CACAO 2.0 / STIX 2.1 / VERIS 내보내기(RQ5), HTTP API, 웹 UI, Dockerfile, CITATION.cff. 컨테이너는 이번 작업에 필요하지 않아 쓰지 않았다.
+- CACAO 2.0 / STIX 2.1 / VERIS 내보내기(RQ5), Dockerfile, CITATION.cff. (웹 UI는 v0.3에서 추가)
 
 **알려진 제약**
 
@@ -165,11 +307,12 @@ uv run pytest tests/test_jcs_reference.py
 
 ## 하지 않는 것
 
-- 실제 시스템에 명령을 실행하는 SOAR 커넥터 (모든 조치는 모의 실행, 플레이북은 `manual` 명령만)
+
+- 실제 시스템에 명령을 실행하는 SOAR 커넥터. v0.3 사용자 경로도 파일 입력과 로컬 기록만 하며, 조치는 사람이 하고 결과를 기록한다
 - 탐지 엔진, SIEM, 위협 인텔리전스 플랫폼
 - LLM 모델 간 순위 비교
 - 법정 증거능력 보장
-- 실제 사고 데이터나 개인정보 처리
+- 저장소에 실제 사고 데이터나 개인정보를 넣는 것(도구는 사용자의 데이터를 사용자 컴퓨터에서만 처리한다)
 
 ## 참고 표준과 지침
 
@@ -186,8 +329,8 @@ uv run pytest tests/test_jcs_reference.py
 |---|---|
 | v0.1 | **구현됨**: 엔진 핵심, 해시 체인·앵커, 플레이북 형식, 자동 타임라인, 결정론 속성 테스트. 관련 연구 조사는 [docs/related-work.md](docs/related-work.md)(웹 검색 기반, 체계 검색은 미완) |
 | v0.2 | **구현됨(일부)**: 공개 10계열 시나리오·정답·생성기, 렌더러, 채점기·통계, T2 대응자, RQ3 행렬 전체, RQ4 E0/E1/E2, T3a 파이프라인(fixture), T3b 수집 도구. **미완**: 보류 2계열, 정답 일치도·매처 정확도(사람 필요), 사전 등록 초안 |
-| v0.3 | LLM 대응자 실험(파일럿 → 예산·표본 확정 → 본 실행). 파일럿 전 비용 추정치는 [DESIGN.md §7.3](DESIGN.md#73-t3a-llm-대응자-설정) |
-| v0.4 | 검증 비용 측정(로그 길이·앵커 간격별). 행렬 검증 자체는 v0.2에서 완료 |
+| v0.3 | **구현됨**: 실사용 경로(작업 공간, CLI, 웹 UI, 경보 가져오기, 보고서·번들·백업, 플레이북 묶음). [DESIGN.md §8.6](DESIGN.md#86-v03-실사용-경로-작업-공간-cli-웹-ui-보고서와-번들) |
+| v0.4 | LLM 대응자 실험(파일럿 → 예산·표본 확정 → 본 실행, 원래 v0.3). 파일럿 전 비용 추정치는 [DESIGN.md §7.3](DESIGN.md#73-t3a-llm-대응자-설정). 검증 비용 측정 |
 | v0.5 | CACAO/STIX/VERIS 상호운용성(RQ5). 예외 E0/E1/E2는 v0.2에서 구현 |
 | v0.6~v0.9 | 사람 대상 테이블탑 실험(H1, AB/BA 교차), 지표 동결 |
 | v1.0 | 사양 동결, 보류 결과와 외부 재작성 정답 재채점 결과 공개 |

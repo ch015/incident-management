@@ -1,0 +1,122 @@
+{
+  "incman": "0.3.0",
+  "python": "3.12.13",
+  "platform": "macOS-26.5-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpus": 12,
+  "alerts_per_case": 75,
+  "build": {
+    "cases_built_now": 1000,
+    "seconds": 43.79,
+    "alert_import_per_case": {
+      "n": 1000,
+      "p50_ms": 14.28,
+      "p95_ms": 61.25,
+      "max_ms": 278.17,
+      "mean_ms": 22.55
+    },
+    "step_with_followups": {
+      "n": 10000,
+      "p50_ms": 1.07,
+      "p95_ms": 4.27,
+      "max_ms": 182.95,
+      "mean_ms": 1.87
+    }
+  },
+  "measure": {
+    "cases": 1000,
+    "events": 99800,
+    "db_bytes": 106315776,
+    "anchor_lines": 22800,
+    "list_open_cases": {
+      "n": 20,
+      "p50_ms": 0.23,
+      "p95_ms": 0.26,
+      "max_ms": 0.42,
+      "mean_ms": 0.24
+    },
+    "list_all_cases_limit_500": {
+      "n": 20,
+      "p50_ms": 1.47,
+      "p95_ms": 10.21,
+      "max_ms": 48.59,
+      "mean_ms": 4.27
+    },
+    "search_cases": {
+      "n": 20,
+      "p50_ms": 0.18,
+      "p95_ms": 0.35,
+      "max_ms": 0.36,
+      "mean_ms": 0.24
+    },
+    "view_case_cold": {
+      "n": 50,
+      "p50_ms": 3.98,
+      "p95_ms": 6.56,
+      "max_ms": 8.16,
+      "mean_ms": 4.17
+    },
+    "view_case_warm": {
+      "n": 50,
+      "p50_ms": 0.67,
+      "p95_ms": 0.74,
+      "max_ms": 35.26,
+      "mean_ms": 1.59
+    },
+    "report_html": {
+      "n": 20,
+      "p50_ms": 9.63,
+      "p95_ms": 16.75,
+      "max_ms": 39.21,
+      "mean_ms": 11.61
+    },
+    "verify_all": {
+      "seconds": 8.62,
+      "events_per_s": 11580,
+      "failed": []
+    },
+    "reindex_seconds": 10.67
+  },
+  "http": {
+    "users": 2,
+    "seconds": 60.2,
+    "requests": 6128,
+    "requests_per_s": 101.8,
+    "errors": [],
+    "error_count": 0,
+    "latency": {
+      "GET /": {
+        "n": 1532,
+        "p50_ms": 9.73,
+        "p95_ms": 26.47,
+        "max_ms": 83.92,
+        "mean_ms": 11.99
+      },
+      "GET /cases/ID": {
+        "n": 1532,
+        "p50_ms": 7.77,
+        "p95_ms": 24.06,
+        "max_ms": 83.81,
+        "mean_ms": 10.26
+      },
+      "POST note": {
+        "n": 1532,
+        "p50_ms": 14.67,
+        "p95_ms": 40.64,
+        "max_ms": 122.61,
+        "mean_ms": 18.8
+      },
+      "GET report.html": {
+        "n": 1532,
+        "p50_ms": 33.36,
+        "p95_ms": 61.79,
+        "max_ms": 165.36,
+        "mean_ms": 37.21
+      }
+    },
+    "verify_after": {
+      "cases": 1000,
+      "failed": []
+    }
+  }
+}
