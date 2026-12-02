@@ -43,13 +43,25 @@ class TransitionResult:
 
 
 class CaseEngine:
-    def __init__(self, store: EventStore, clock: VirtualClock, case_id: str, playbook: Playbook | None = None) -> None:
+    def __init__(
+        self,
+        store: EventStore,
+        clock: VirtualClock,
+        case_id: str,
+        playbook: Playbook | None = None,
+        *,
+        state: CaseState | None = None,
+    ) -> None:
+        """``state`` (v0.3) lets a caller that keeps an up-to-date projection skip the replay."""
         self.store = store
         self.clock = clock
         self.case_id = case_id
         self.playbook = playbook
+        if state is not None:
+            self.state = state
+            return
         try:
-            self.state: CaseState = replay(case_id, store.events(case_id), playbook)
+            self.state = replay(case_id, store.events(case_id), playbook)
         except ReplayError as exc:
             raise CaseError(str(exc)) from exc
 
@@ -115,9 +127,13 @@ class CaseEngine:
     def assign(self, assignee: str, *, actor: str) -> Event:
         return self._emit("assigned", actor, {"assignee": assignee})
 
-    def ingest_signal(self, signal_id: str, *, source: str, summary: str, observed_at: int, actor: str = "scenario") -> Event:
-        """A signal from the scenario; ``observed_at`` is its event time (world time)."""
-        return self._emit("signal_received", actor, {"signal_id": signal_id, "source": source, "summary": summary}, event_time=observed_at)
+    def ingest_signal(
+        self, signal_id: str, *, source: str, summary: str, observed_at: int, actor: str = "scenario", alert: dict[str, Any] | None = None
+    ) -> Event:
+        """A signal; ``observed_at`` is its event time (world time). ``alert`` (v0.3) holds
+        the normalised fields of an imported alert."""
+        payload: dict[str, Any] = {"signal_id": signal_id, "source": source, "summary": summary, "alert": alert}
+        return self._emit("signal_received", actor, payload, event_time=observed_at)
 
     def add_note(self, text: str, *, actor: str, event_time: int | None = None) -> Event:
         """A note; ``event_time`` may be earlier than now for after-the-fact entries."""
@@ -155,7 +171,15 @@ class CaseEngine:
 
     # -- evidence and custody (v0.2, DESIGN.md §5.5, §6.4) ---------------------
     def register_evidence(
-        self, evidence_id: str, *, sha256: str, size: int, actor: str, description: str = "", event_time: int | None = None
+        self,
+        evidence_id: str,
+        *,
+        sha256: str,
+        size: int,
+        actor: str,
+        description: str = "",
+        event_time: int | None = None,
+        filename: str | None = None,
     ) -> Event:
         if evidence_id in self.state.evidence:
             raise CaseError(f"evidence {evidence_id!r} is already registered")
@@ -164,7 +188,14 @@ class CaseEngine:
         return self._emit(
             "evidence_registered",
             actor,
-            {"evidence_id": evidence_id, "sha256": sha256, "size": size, "custodian": actor, "description": description},
+            {
+                "evidence_id": evidence_id,
+                "sha256": sha256,
+                "size": size,
+                "custodian": actor,
+                "description": description,
+                "filename": filename,
+            },
             event_time=event_time,
         )
 
@@ -196,18 +227,56 @@ class CaseEngine:
             },
         )
 
-    def skip_step(self, step_id: str, *, actor: str, reason: str, approved_by: str) -> Event:
+    def skip_step(self, step_id: str, *, actor: str, reason: str, approved_by: str, request_seq: int | None = None) -> Event:
+        """Skip a step. ``request_seq`` (v0.3) ties the skip to an open ``skip_requested``
+        by ``actor``; the workspace writes this event when the approver approves."""
         self._require_open_step(step_id)
         if not reason.strip():
             raise CaseError("a skip needs a reason")
         if not approved_by.strip() or same_person(approved_by, actor):
             raise CaseError("a skip needs an approver other than the actor")
+        if request_seq is not None:
+            pending = self.state.skip_requests.get(step_id)
+            if pending is None or pending["seq"] != request_seq or not same_person(pending["actor"], actor):
+                raise CaseError(f"no open skip request {request_seq} by {actor} for step {step_id!r}")
         step = self._require_playbook().step(step_id)
         return self._emit(
             "step_skipped",
             actor,
-            {"step_id": step_id, "step_phase": step.phase.value, "weight": step.weight, "reason": reason, "approved_by": approved_by},
+            {
+                "step_id": step_id,
+                "step_phase": step.phase.value,
+                "weight": step.weight,
+                "reason": reason,
+                "approved_by": approved_by,
+                "request_seq": request_seq,
+            },
         )
+
+    # -- workspace additions (v0.3) ----------------------------------------------
+    def assign_step(self, step_id: str, assignee: str, *, actor: str) -> Event:
+        self._require_playbook().step(step_id)
+        if self.state.resolved(step_id):
+            raise CaseError(f"step {step_id!r} is already completed or skipped")
+        if not assignee.strip():
+            raise CaseError("an assignment needs an assignee")
+        return self._emit("step_assigned", actor, {"step_id": step_id, "assignee": assignee})
+
+    def request_skip(self, step_id: str, *, actor: str, reason: str) -> Event:
+        self._require_open_step(step_id)
+        if not reason.strip():
+            raise CaseError("a skip request needs a reason")
+        if step_id in self.state.skip_requests:
+            raise CaseError(f"step {step_id!r} already has an open skip request")
+        return self._emit("skip_requested", actor, {"step_id": step_id, "reason": reason})
+
+    def reject_skip(self, step_id: str, *, actor: str, reason: str) -> Event:
+        pending = self.state.skip_requests.get(step_id)
+        if pending is None:
+            raise CaseError(f"step {step_id!r} has no open skip request")
+        if same_person(actor, pending["actor"]):
+            raise CaseError("the requester cannot decide their own skip request")
+        return self._emit("skip_rejected", actor, {"step_id": step_id, "request_seq": pending["seq"], "reason": reason})
 
     # -- gates and transitions ------------------------------------------------
     def _gate(self, up_to: Phase, actor: str, confirm: bool, payload: dict[str, Any]) -> tuple[bool, tuple[str, ...], Event | None]:

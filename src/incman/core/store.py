@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -73,6 +74,8 @@ class EventStore:
         mac: MacFunction | None = None,
         observers: Iterable[AppendObserver] = (),
         readonly: bool = False,
+        shared: bool = False,
+        busy_timeout_ms: int = 10_000,
     ) -> None:
         self.path = str(path)
         self.readonly = readonly
@@ -80,7 +83,7 @@ class EventStore:
             if not Path(self.path).is_file():
                 raise StoreError(f"{self.path} does not exist")
             uri = Path(self.path).resolve().as_uri() + "?mode=ro"
-            self._db = sqlite3.connect(uri, uri=True, isolation_level=None)
+            self._db = sqlite3.connect(uri, uri=True, isolation_level=None, check_same_thread=not shared)
             try:
                 tables = {r[0] for r in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             except sqlite3.DatabaseError as exc:
@@ -90,7 +93,8 @@ class EventStore:
                 self._db.close()
                 raise StoreError(f"{self.path} is not an incman event store (no events table)")
         else:
-            self._db = sqlite3.connect(self.path, isolation_level=None)
+            self._db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=not shared)
+            self._db.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
             self._db.executescript(_SCHEMA)
             self._db.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (SCHEMA_VERSION,))
         self._mac = mac
@@ -98,6 +102,30 @@ class EventStore:
 
     def close(self) -> None:
         self._db.close()
+
+    @property
+    def connection(self) -> sqlite3.Connection:
+        """The underlying connection, for callers that keep derived tables (v0.3 workspace)."""
+        return self._db
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """``BEGIN IMMEDIATE`` ... ``COMMIT``; rolls back on any exception (v0.3).
+
+        IMMEDIATE takes SQLite's write lock up front, so two processes that
+        append to the same case wait for each other instead of racing on
+        ``head``. Observers still run inside the transaction; callers that
+        write anchors should do so after it commits.
+        """
+        if self.readonly:
+            raise StoreError("store was opened read-only")
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
 
     def __enter__(self) -> "EventStore":
         return self
@@ -160,6 +188,13 @@ class EventStore:
             "SELECT case_id, seq, body, hash, mac FROM events WHERE case_id = ? ORDER BY seq", (case_id,)
         ).fetchall()
         return [RawRecord(*row) for row in rows]
+
+    def events_after(self, case_id: str, seq: int) -> list[Event]:
+        """Events with ``seq`` greater than ``seq``, in order (incremental replay, v0.3)."""
+        rows = self._db.execute(
+            "SELECT body, hash, mac FROM events WHERE case_id = ? AND seq > ? ORDER BY seq", (case_id, seq)
+        ).fetchall()
+        return [Event.from_body(json.loads(b), h, m) for b, h, m in rows]
 
     def events(self, case_id: str) -> list[Event]:
         return [Event.from_body(json.loads(r.body), r.hash, r.mac) for r in self.raw_records(case_id)]

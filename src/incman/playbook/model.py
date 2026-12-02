@@ -13,6 +13,10 @@
         when: {fact: backup_available, equals: true}   # optional branch condition
         description: free text
 
+v0.3 adds optional, display-only keys: top-level ``references`` and
+``tags`` (lists of strings) and step-level ``guidance`` (a list of short
+instructions). They do not change gates or scoring.
+
 v0.1 implements action steps, predecessor edges (which also express
 parallel branches) and a single-equality ``when`` condition as a stand-in for
 CACAO ``if-condition``. CACAO 2.0 export is v0.5 work and is not implemented.
@@ -36,8 +40,8 @@ WEIGHTS = (1, 3, 9)
 CRITICAL = 9
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _FACT = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-_TOP_KEYS = {"format", "id", "name", "version", "description", "steps"}
-_STEP_KEYS = {"id", "name", "phase", "weight", "after", "when", "description"}
+_TOP_KEYS = {"format", "id", "name", "version", "description", "steps", "references", "tags"}
+_STEP_KEYS = {"id", "name", "phase", "weight", "after", "when", "description", "guidance"}
 FactValue = str | int | bool
 
 
@@ -63,6 +67,7 @@ class Step:
     after: tuple[str, ...] = ()
     when: Condition | None = None
     description: str = ""
+    guidance: tuple[str, ...] = ()
 
     @property
     def critical(self) -> bool:
@@ -80,6 +85,17 @@ class Playbook:
     steps: tuple[Step, ...]
     sha256: str
     description: str = ""
+    references: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+
+    @property
+    def facts(self) -> list[str]:
+        """Fact names that step conditions read, in first-use order."""
+        seen: list[str] = []
+        for s in self.steps:
+            if s.when is not None and s.when.fact not in seen:
+                seen.append(s.when.fact)
+        return seen
 
     def step(self, step_id: str) -> Step:
         for step in self.steps:
@@ -116,6 +132,10 @@ class Playbook:
 def _require(cond: bool, msg: str) -> None:
     if not cond:
         raise PlaybookError(msg)
+
+
+def _str_list(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
 def _parse_condition(raw: Any, where: str) -> Condition:
@@ -169,7 +189,9 @@ def parse_playbook(data: Any, source: bytes | None = None) -> Playbook:
         when = _parse_condition(raw["when"], where) if "when" in raw else None
         desc = raw.get("description", "")
         _require(isinstance(desc, str), f"{where}: description must be a string")
-        steps.append(Step(sid, sname, phase, weight, tuple(after), when, desc))
+        guidance = raw.get("guidance", [])
+        _require(_str_list(guidance), f"{where}: guidance must be a list of strings")
+        steps.append(Step(sid, sname, phase, weight, tuple(after), when, desc, tuple(guidance)))
 
     by_id = {s.id: s for s in steps}
     for s in steps:
@@ -181,14 +203,21 @@ def parse_playbook(data: Any, source: bytes | None = None) -> Playbook:
             )
     desc = data.get("description", "")
     _require(isinstance(desc, str), "description must be a string")
+    refs, tags = data.get("references", []), data.get("tags", [])
+    _require(_str_list(refs), "references must be a list of strings")
+    _require(_str_list(tags), "tags must be a list of strings")
     digest = hashlib.sha256(source if source is not None else canonical_bytes(data)).hexdigest()
-    playbook = Playbook(pid, name, version, tuple(steps), digest, desc)
+    playbook = Playbook(pid, name, version, tuple(steps), digest, desc, tuple(refs), tuple(tags))
     playbook.topological_order()  # raises on cycles
     return playbook
 
 
 def load_playbook(path: str | Path) -> Playbook:
-    source = Path(path).read_bytes()
+    return parse_playbook_bytes(Path(path).read_bytes(), str(path))
+
+
+def parse_playbook_bytes(source: bytes, name: str = "playbook") -> Playbook:
+    path = name
     try:
         data = yaml.safe_load(source)
     except yaml.YAMLError as exc:

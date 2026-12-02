@@ -32,6 +32,7 @@ anchor or key is outside their reach (A1·N, A2·H).
 
 from __future__ import annotations
 
+import bisect
 import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
@@ -166,25 +167,42 @@ def verify_records(
             findings.append(Finding("anchor_mismatch", anchor.seq, f"anchor line {anchor.line}: hash differs"))
         else:
             matched.append(anchor.seq)
+    # Prefix max / suffix min of record_time make each anchor O(1) unless it is
+    # violated (v0.3: workspaces anchor after every operation, so anchors ~ records).
+    timed = list(record_times.items())  # in log order
+    prefix_max: list[int] = []
+    for _, t in timed:
+        prefix_max.append(t if not prefix_max else max(prefix_max[-1], t))
+    suffix_min: list[int] = [0] * len(timed)
+    for i in range(len(timed) - 1, -1, -1):
+        suffix_min[i] = timed[i][1] if i == len(timed) - 1 else min(suffix_min[i + 1], timed[i][1])
+    seqs = [q for q, _ in timed]
     for anchor in mine:
         if anchor.anchored_at is None or anchor.seq not in stored_hashes:
             continue
-        early = [q for q, t in record_times.items() if q <= anchor.seq and t > anchor.anchored_at]
-        late = [q for q, t in record_times.items() if q > anchor.seq and t < anchor.anchored_at]
-        for q in early[:1] + late[:1]:
+        cut = bisect.bisect_right(seqs, anchor.seq)  # timed[:cut] have q <= anchor.seq
+        early: list[int] = []
+        late: list[int] = []
+        if cut and prefix_max[cut - 1] > anchor.anchored_at:
+            early = [q for q, t in timed[:cut] if t > anchor.anchored_at][:1]
+        if cut < len(timed) and suffix_min[cut] < anchor.anchored_at:
+            late = [q for q, t in timed[cut:] if t < anchor.anchored_at][:1]
+        for q in early + late:
             findings.append(
                 Finding("anchor_time_bound", q, f"record_time of seq {q} is outside the bound set by anchor line {anchor.line}")
             )
     if evidence is not None:
-        from ..evidence.store import EvidenceError, sha256_bytes
+        from ..evidence.store import EvidenceError
 
         for seq_, eid, digest in registered:
             try:
-                data = evidence.get(digest)
+                present = evidence.exists(digest)
             except EvidenceError:
+                present = False
+            if not present:
                 findings.append(Finding("evidence_missing", seq_, f"evidence {eid}: no stored bytes for {digest[:16]}..."))
                 continue
-            if sha256_bytes(data) != digest:
+            if not evidence.verify_item(digest):
                 findings.append(Finding("evidence_mismatch", seq_, f"evidence {eid}: stored bytes do not hash to the logged sha256"))
     if anchors is not None and not mine:
         findings.append(Finding("anchor_none", None, f"anchor file has no anchor for case {case_id!r}"))

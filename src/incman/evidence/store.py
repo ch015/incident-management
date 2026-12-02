@@ -13,7 +13,9 @@ bytes (DESIGN.md §5.5), never real data.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -62,6 +64,40 @@ class EvidenceStore:
             tmp.write_bytes(data)
             tmp.replace(target)
         return StoredItem(digest, len(data))
+
+    def put_file(self, source: str | Path, chunk: int = 1 << 20) -> StoredItem:
+        """Stream a file into the store without reading it into memory (v0.3)."""
+        digest, size = hashlib.sha256(), 0
+        tmp = self.root / f".incoming-{os.getpid()}-{secrets.token_hex(8)}"
+        try:
+            with Path(source).open("rb") as src, tmp.open("wb") as dst:
+                while block := src.read(chunk):
+                    digest.update(block)
+                    size += len(block)
+                    dst.write(block)
+                dst.flush()
+                os.fsync(dst.fileno())
+            target = self.path(digest.hexdigest())
+            if target.exists():
+                tmp.unlink()
+            else:
+                tmp.replace(target)
+                target.chmod(0o440)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+        return StoredItem(digest.hexdigest(), size)
+
+    def verify_item(self, sha256: str, chunk: int = 1 << 20) -> bool:
+        """Re-hash a stored item; False when missing or changed."""
+        target = self.path(sha256)
+        if not target.exists():
+            return False
+        digest = hashlib.sha256()
+        with target.open("rb") as fh:
+            while block := fh.read(chunk):
+                digest.update(block)
+        return digest.hexdigest() == sha256
 
     def get(self, sha256: str) -> bytes:
         target = self.path(sha256)

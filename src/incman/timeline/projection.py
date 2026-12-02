@@ -83,6 +83,12 @@ def describe(event: Event) -> str:
             return f"evidence {p['evidence_id']} registered by {p['custodian']} sha256 {p['sha256'][:16]}..."
         case "evidence_transferred":
             return f"evidence {p['evidence_id']} custody {p['from']} -> {p['to']}"
+        case "step_assigned":
+            return f"step {p['step_id']} assigned to {p['assignee']}"
+        case "skip_requested":
+            return f"skip requested for {p['step_id']}: {p['reason']}"
+        case "skip_rejected":
+            return f"skip request for {p['step_id']} rejected: {p.get('reason', '')}"
         case "case_closed":
             return f"case closed{': ' + p['summary'] if p.get('summary') else ''}"
         case _:

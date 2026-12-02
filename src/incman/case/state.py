@@ -18,7 +18,10 @@ what the log says happened) and recorded. Codes:
 recorded confirmation, I-m9), ``open_critical_mismatch`` (the payload's list
 of open critical steps differs from the recomputed one), and for evidence
 (v0.2) ``evidence_duplicate``, ``unknown_evidence``, ``custody_mismatch``
-(a transfer whose ``from`` is not the current custodian).
+(a transfer whose ``from`` is not the current custodian), and for the v0.3
+workspace ``skip_request_mismatch`` (a skip that names a request which is
+not the open request for that step by the same actor) and
+``assign_resolved_step``.
 
 ``ReplayError`` is raised only for a wrong or missing playbook, which is a
 caller error rather than a property of the log.
@@ -55,6 +58,9 @@ class CaseState:
     ever_applicable: set[str] = field(default_factory=set)
     evidence: dict[str, dict[str, Any]] = field(default_factory=dict)  # id -> sha256, custodian, seq
     last_seq: int = -1
+    # v0.3 workspace: per-step owner and open skip requests (step id -> {seq, actor, reason}).
+    step_assignees: dict[str, str] = field(default_factory=dict)
+    skip_requests: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def gate_violations(self) -> list[int]:
@@ -108,6 +114,9 @@ KNOWN_TYPES = frozenset(
         "manual_timeline_entry",
         "evidence_registered",
         "evidence_transferred",
+        "step_assigned",
+        "skip_requested",
+        "skip_rejected",
     }
 )
 
@@ -148,8 +157,15 @@ def _apply_step(state: CaseState, event: Event, playbook: Playbook | None, skipp
     if skipped:
         if not reason.strip() or not approver.strip() or same_person(approver, event.actor):
             raise _Violation("skip_without_approval")
+        request_seq = p.get("request_seq")
+        if request_seq is not None:
+            pending = state.skip_requests.get(step_id)
+            if pending is None or pending["seq"] != request_seq or not same_person(pending["actor"], event.actor):
+                raise _Violation("skip_request_mismatch")
+        state.skip_requests.pop(step_id, None)
         state.skipped[step_id] = {"reason": reason, "approved_by": approver, "seq": event.seq}
     else:
+        state.skip_requests.pop(step_id, None)
         state.completed[step_id] = event.seq
 
 
@@ -244,6 +260,32 @@ def _apply(state: CaseState, event: Event, playbook: Playbook | None) -> None:
         if not same_person(p["from"], item["custodian"]):
             raise _Violation("custody_mismatch")
         item["custodian"] = str(p["to"])
+    elif t == "step_assigned":
+        step_id, assignee = p["step_id"], p["assignee"]
+        if not isinstance(step_id, str) or not isinstance(assignee, str) or not assignee.strip():
+            raise ValueError("step_assigned payload")
+        if playbook is None or not playbook.has_step(step_id):
+            raise _Violation("unknown_step")
+        if state.resolved(step_id):
+            raise _Violation("assign_resolved_step")
+        state.step_assignees[step_id] = assignee
+    elif t == "skip_requested":
+        step_id, reason = p["step_id"], p["reason"]
+        if not isinstance(step_id, str) or not isinstance(reason, str) or not reason.strip():
+            raise ValueError("skip_requested payload")
+        if playbook is None or not playbook.has_step(step_id):
+            raise _Violation("unknown_step")
+        if state.resolved(step_id):
+            raise _Violation("step_already_resolved")
+        state.skip_requests[step_id] = {"seq": event.seq, "actor": event.actor, "reason": reason}
+    elif t == "skip_rejected":
+        step_id = p["step_id"]
+        pending = state.skip_requests.get(step_id)
+        if pending is None or pending["seq"] != p["request_seq"]:
+            raise _Violation("skip_request_mismatch")
+        if same_person(event.actor, pending["actor"]):
+            raise _Violation("skip_without_approval")
+        del state.skip_requests[step_id]
     elif t == "case_closed":
         if state.phase != Phase.POST_INCIDENT:
             raise _Violation("invalid_transition")
