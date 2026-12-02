@@ -183,6 +183,11 @@ def main() -> int:
         hb = json.loads(p.stdout)
         run.note("hayabusa import counts", hb["imported"] > 0 and hb["rejected"] == 0, records=hb["records"], imported=hb["imported"],
                  filtered=hb["filtered"], seconds=hb["seconds"], formats=hb["formats"])
+        for other in ("hayabusa.csv", "hayabusa.json"):
+            p = run.cli("alert", "import", str(cache / "out" / other), "--dry-run", "--as", "resp", "--json", label=f"parse {other} (dry run)")
+            d = json.loads(p.stdout)
+            run.note(f"{other}: every record read", d["rejected"] == 0 and d["records"] == hb["records"] and d["formats"] == {"hayabusa": hb["records"]},
+                     records=d["records"], rejected=d["rejected"], formats=d["formats"])
     finally:
         server.terminate()
         server.wait(timeout=10)
