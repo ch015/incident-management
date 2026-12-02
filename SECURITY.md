@@ -28,8 +28,13 @@ that owns the workspace directory.
   regularly, or set `anchor_path` to storage the writer cannot rewrite.
 - **Web UI.** Listens on loopback only and refuses other addresses; checks the
   `Host` header; token login (only token hashes are stored); `HttpOnly`,
-  `SameSite=Strict` session cookie; CSRF token and same-origin check on every
-  POST; login rate limit; upload size limit; strict CSP without inline script.
+  `SameSite=Strict` session cookie that expires after 8 hours without a page
+  load or form post (the case page's background change check does not count);
+  CSRF token and same-origin check on every POST; wrong tokens are throttled per
+  user id (429 after 5 in 5 minutes) while the right token always works, so
+  guessing cannot lock a user out; uploads are streamed to disk with a size
+  limit; playbooks are chosen by id only, never by a server path; strict CSP
+  without inline script.
   There is no TLS: do not expose it to a network. For remote use, tunnel it
   (`ssh -L 8765:127.0.0.1:8765 host`).
 - **CLI.** `--as USER` is trusted. Role checks in the CLI prevent mistakes; they

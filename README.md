@@ -36,7 +36,7 @@ incman user add bob --role responder              # bob의 토큰 출력. 역할
 ```sh
 # Chainsaw: chainsaw hunt EVTX_DIR -s sigma/rules -m mappings/sigma-event-logs-all.yml --jsonl -o hits.jsonl
 incman alert import hits.jsonl --playbook suspicious-host-activity --group-by host --min-level high
-# Hayabusa: hayabusa dfir-timeline -d EVTX_DIR -t jsonl -o hayabusa.jsonl   (CSV 출력도 됨)
+# Hayabusa: hayabusa dfir-timeline -d EVTX_DIR -w -t jsonl -O -o hayabusa.jsonl   (-w: 대화형 마법사 끔. 기본 CSV, -t json도 됨)
 incman alert import hayabusa.jsonl --case IR-2026-0001          # 기존 사건에 추가
 # 일반 JSON/NDJSON/CSV: 흔한 필드 이름(title, rule.name, @timestamp, host.name, severity …)은 자동,
 # 아니면 위치를 지정
@@ -56,8 +56,10 @@ incman step done IR-2026-0001 review-detections --note "true positive"
 incman phase IR-2026-0001 next                         # soft 게이트: 열린 치명 단계가 있으면 거부(종료 코드 3)
 incman step skip IR-2026-0001 reset-used-accounts --reason "no live accounts" --as bob
 incman step approve IR-2026-0001 reset-used-accounts   # 요청자가 아닌 lead만
-incman evidence add IR-2026-0001 ./memory.raw --description "memory image"
-incman evidence transfer IR-2026-0001 E002 --to bob --reason "analysis"
+# lead가 직접 요청한 건너뜀은 다른 lead가 승인해야 한다(lead 2명 필요). 혼자면 요청을 철회하고 단계를 수행한다:
+#   incman step withdraw IR-2026-0001 reset-used-accounts
+incman evidence add IR-2026-0001 ./memory.raw --description "memory image"   # E003 (E001·E002는 가져온 경보 파일)
+incman evidence transfer IR-2026-0001 E003 --to bob --reason "analysis"
 incman note IR-2026-0001 "user reported slowness" --at 2026-12-01T09:30:00Z
 incman fact IR-2026-0001 severity critical
 ```
@@ -94,10 +96,12 @@ incman backup --out ir-backup.tar.gz                                  # 서버 �
 | 형식 | 받는 것 | 확인 |
 |---|---|---|
 | Chainsaw | `hunt --jsonl` / `--json`(aggregate 포함) | **실사용 검증됨**: Chainsaw 2.18.1 + SigmaHQ r2026-07-01을 공개 EVTX 샘플 278개에 돌린 출력 493건 전부 가져옴([docs/real-use](docs/real-use/README.md)) |
-| Hayabusa | `dfir-timeline -t jsonl` / `json`, 기본 CSV | **실사용 검증됨**(JSONL): Hayabusa 4.5.1 출력 1,585건 전부 파싱. CSV는 합성 fixture로만 확인 |
+| Hayabusa | `dfir-timeline -t jsonl`, `-t json`(들여쓴 객체를 이어 붙인 출력), 기본 CSV(현지 시각 `+09:00` 형식 포함) | **실사용 검증됨**: Hayabusa 4.5.1의 세 출력 모두 1,585건 전부 파싱, 거부 0 |
 | 일반 JSON / NDJSON / CSV | 배열, 줄 단위, 단일 객체, `alerts`·`hits`·`detections`·`results`·`matches` 아래 목록, 헤더 있는 CSV. `--map FIELD=PATH` | 합성 fixture로만 확인(ECS 비슷한 필드 포함) |
 
-NDJSON·CSV는 줄 단위로 읽는다. 통째 JSON은 256 MiB를 넘으면 거부하고 NDJSON 변환을 안내한다(`jq -c '.[]'`). 잘못된 레코드는 줄 번호와 함께 보고하고 건너뛴다(`--strict`면 멈춤).
+NDJSON·CSV는 줄 단위로 읽는다(CSV 필드는 64 MiB까지). 통째 JSON은 256 MiB를 넘으면 거부하고 NDJSON 변환을 안내한다(`jq -c '.[]'`). 잘못된 레코드(깨진 JSON, UTF-8이 아닌 바이트, 1970~2100년 밖이나 무한대 시각, 예상과 다른 구조)는 줄 번호와 함께 보고하고 건너뛴다(`--strict`면 멈춤). 가져오기는 한 트랜잭션이라 오류(종료 코드 2)면 사건·경보·앵커가 하나도 남지 않는다.
+
+등급은 단어(`critical`, `high`, `med`, `info` …)면 그대로 쓴다. 숫자 등급은 도구마다 뜻이 달라 `--level-scale`(`1-5`, `0-10`, `0-15`, `0-100`)을 주지 않으면 `unknown`으로 두고, `--min-level`에서도 걸러 내지 않고 따로 센다.
 
 **실측 처리량** (MacBook, Apple Silicon 12코어, macOS 26.5, Python 3.12; 수치 원본은 [docs/real-use/](docs/real-use/README.md))
 
@@ -110,7 +114,7 @@ NDJSON·CSV는 줄 단위로 읽는다. 통째 JSON은 256 MiB를 넘으면 거�
 
 같은 기계에서도 부하에 따라 두 배 가까이 달랐다(다른 실행에서는 203 req/s, p95 33 ms 이하).
 
-**보안 요약.** 웹 UI는 loopback에만 바인딩하고(다른 주소는 거부) `Host` 헤더를 검사한다. 토큰 로그인(해시만 저장), `HttpOnly; SameSite=Strict` 세션, 모든 POST에 CSRF 토큰과 같은 출처 검사, 로그인 실패 제한, 업로드 크기 제한, 인라인 스크립트 없는 CSP. TLS는 없다. 원격에서 쓰려면 SSH 터널을 쓴다. CLI의 `--as`는 신뢰되므로(파일 쓰기 권한이 곧 경계) 역할 검사는 실수 방지용이다. 앵커 파일(`anchors/anchors.jsonl`)을 정기적으로 다른 곳에 복사해 두어야 작업 공간 전체를 고칠 수 있는 사람의 변조까지 잡힌다. 자세히는 [SECURITY.md](SECURITY.md).
+**보안 요약.** 웹 UI는 loopback에만 바인딩하고(다른 주소는 거부) `Host` 헤더를 검사한다. 토큰 로그인(해시만 저장), `HttpOnly; SameSite=Strict` 세션, 모든 POST에 CSRF 토큰과 같은 출처 검사, 틀린 토큰 제한(올바른 토큰은 항상 통과), 업로드 크기 제한(업로드·내려받기는 디스크로 스트리밍해 메모리에 올리지 않음), 플레이북은 id로만 선택(서버 파일 경로 불가), 인라인 스크립트 없는 CSP. TLS는 없다. 원격에서 쓰려면 SSH 터널을 쓴다. CLI의 `--as`는 신뢰되므로(파일 쓰기 권한이 곧 경계) 역할 검사는 실수 방지용이다. 앵커 파일(`anchors/anchors.jsonl`)을 정기적으로 다른 곳에 복사해 두어야 작업 공간 전체를 고칠 수 있는 사람의 변조까지 잡힌다. 자세히는 [SECURITY.md](SECURITY.md).
 
 **개인정보.** 작업 공간에는 사건 데이터(경보에 든 호스트·계정 이름, 증거 파일)가 그대로 저장된다. 암호화된 디스크에 두고, 작업 공간 디렉터리는 `incman init`이 0700으로 만든다. 저장소 자체에는 실제 사고 데이터가 없다.
 
@@ -121,7 +125,7 @@ NDJSON·CSV는 줄 단위로 읽는다. 통째 JSON은 256 MiB를 넘으면 거�
 | 기능 | 위치 | 확인 |
 |---|---|---|
 | 작업 공간: 사용자·역할(viewer/responder/lead)·토큰 해시, HMAC 키, 앵커, 증거 저장소, 플레이북 사본 | `workspace/` | 테스트 + 실사용 검증 |
-| 경보 가져오기: Chainsaw, Hayabusa, 일반 JSON/NDJSON/CSV, 묶기(호스트·규칙), 중복 건너뜀, 입력 파일 증거 등록 | `alerts/`, `workspace/service.py` | Chainsaw·Hayabusa(JSONL)는 실사용 검증, 나머지는 fixture |
+| 경보 가져오기: Chainsaw, Hayabusa, 일반 JSON/NDJSON/CSV, 묶기(호스트·규칙), 중복 건너뜀, 입력 파일 증거 등록 | `alerts/`, `workspace/service.py` | Chainsaw(JSONL)·Hayabusa(JSONL·JSON·CSV)는 실사용 검증, 일반 형식은 fixture |
 | 단계 담당, 건너뜀 요청 → 다른 lead 승인/거절, soft/hard 게이트, 단계 이동(뒤로 가기 포함), 종결 | `case/`, `workspace/` | 테스트 + HTTP 실사용 검증 |
 | 증거 등록(스트리밍 해시, 읽기 전용 저장)·보관 이력·내려받기, 메모(과거 시각), 관찰값, 사실 | 같음 | 같음 |
 | 보고서 Markdown/HTML/JSON, 사건 번들 + 독립 검증기, 백업·복원 | `report/`, `bundle_verify.py`, `workspace/portable.py` | 같음. 변조한 번들이 FAILED 되는 것까지 확인 |
@@ -132,7 +136,7 @@ NDJSON·CSV는 줄 단위로 읽는다. 통째 JSON은 256 MiB를 넘으면 거�
 
 - **원격 시스템 연동 없음.** SIEM·EDR·클라우드 API에서 경보를 끌어오지 않고 파일만 받는다. 알림(메일·채팅), SSO, TLS, 다중 서버도 없다. 실제 계정·원격 환경을 건드리는 기능이 없으므로 그런 환경에서 검증한 것도 없다.
 - **사람 사용성 검증 없음.** 웹 UI와 플레이북은 실제 대응팀이 써 보지 않았다. HTTP 검증은 스크립트가 했다(브라우저 없음).
-- **Hayabusa CSV, 일반 JSON/CSV 형식은 합성 fixture로만 확인.** 실제 SIEM 내보내기 파일로는 돌려 보지 않았다.
+- **일반 JSON/NDJSON/CSV 형식은 합성 fixture로만 확인.** 실제 SIEM 내보내기 파일로는 돌려 보지 않았다. Chainsaw `--json`(배열)도 fixture로만 확인했다.
 - **pipx 설치, Linux·Windows에서의 실행은 확인하지 않았다.** 확인한 환경은 macOS(Apple Silicon). CI(ubuntu)는 수동 job으로만 실사용 검사를 돌릴 수 있게 해 두었고 이번에 돌리지 않았다(원격 저장소에 push하지 않음).
 - **컨테이너 이미지 없음.** 표준 라이브러리 HTTP 서버와 두 개의 순수 Python 의존성뿐이라 이번에는 만들지 않았다.
 - **SARIF 출력 없음.** 사건 관리 결과는 코드 위치를 가리키는 정적 분석 결과가 아니라서 맞지 않는다. 기계용 출력은 JSON이다.

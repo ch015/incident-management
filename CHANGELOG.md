@@ -43,6 +43,28 @@ The first version meant for real incident handling on your own machine and data.
   linear time).
 - The planned v0.3 LLM experiment moves to v0.4.
 
+### Fixed before release (independent review of v0.3)
+- Web: the playbook field took a server file path and echoed parts of the file in
+  errors; it now takes playbook ids only (the CLI may still name a file).
+- Backups taken while another process was writing could fail to restore; the
+  snapshot, anchors, config and playbooks are now copied under the write lock and
+  the archive checks itself. A failed restore removes the half-restored directory.
+- Alert import: a record of an unexpected shape (infinite or out-of-range time, bad
+  time zone, a huge or non-UTF-8 CSV field, a non-object where an object was
+  expected) is rejected with its line instead of aborting the file; the import is
+  one transaction, so exit code 2 means nothing was written.
+- Hayabusa `-t json` output (concatenated objects) is read; numeric levels are
+  `unknown` unless `--level-scale` says what they mean, and unknown levels are not
+  dropped by `--min-level`; epoch microseconds and nanoseconds are recognised.
+- Import counts separate records repeated in the file from ones imported before;
+  case titles no longer carry an alert count that goes stale.
+- Web uploads and evidence downloads are streamed (a 24 MiB upload peaked at
+  274 MiB of server memory before); odd upload names such as `..` are handled;
+  wrong tokens no longer lock out the right one; background polling no longer keeps
+  a session alive; note times keep a typed offset.
+- `incman step withdraw` takes back your own skip request (approval needs a second lead).
+- Markdown reports escape `>` and link syntax from alert data.
+
 ### Unchanged
 - v0.2 experiment results (`releases/v0.2/`) and all earlier tests.
 

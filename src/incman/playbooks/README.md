@@ -15,7 +15,7 @@ They are starting points. Copy one into your workspace's `playbooks/`
 directory and adapt step names, weights and guidance to your environment
 (`incman init` does the copy). Weights: 9 critical (gated), 3 important,
 1 normal. A step with `when` applies only after the named fact is set to the
-given value (`incman fact set`).
+given value (`incman fact CASE NAME VALUE`, or the Facts box in the web UI).
 
 They have not been reviewed by a practising incident-response team; treat
 them as drafts to adapt.
