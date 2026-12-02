@@ -40,7 +40,7 @@ from .service import Workspace, WorkspaceError
 
 BUNDLE_README = """incman case bundle
 
-Check it without installing incman (Python 3.10+ standard library only):
+Check it without installing incman (Python 3.9+ standard library only):
 
     python3 verify_bundle.py .                      # uses the anchors in this bundle
     python3 verify_bundle.py . --anchors /path/to/trusted/anchors.jsonl --mac-key-file /path/to/mac.key
@@ -163,51 +163,136 @@ def verify_bundle_full(bundle: str | Path, *, anchors: str | Path | None = None,
 
 
 def backup(ws: Workspace, out: str | Path, *, include_keys: bool = False) -> dict[str, Any]:
+    """Write a tar.gz of the workspace that restores to a consistent state.
+
+    The database snapshot, the anchor file, the config and the playbooks are
+    copied while this process holds SQLite's write lock (``BEGIN IMMEDIATE``).
+    Writers in other processes wait, and anchors are only ever written inside a
+    write transaction just before COMMIT, so the copied anchors and the snapshot
+    describe the same moment (review V3-M2). The snapshot is read through a
+    second, read-only connection: SQLite's backup API cannot read through the
+    connection that holds the write transaction. The manifest is computed from
+    the staged copies, the archive is built from the same copies, and it is
+    checked again after writing. Evidence files are content-addressed and never
+    change, so they are read from the workspace after the lock is released.
+    """
     out = Path(out)
     if out.exists():
         raise WorkspaceError(f"{out} exists; choose a new file name")
     with tempfile.TemporaryDirectory() as tmp:
-        snap = Path(tmp) / "cases.sqlite"
-        dst = sqlite3.connect(snap)
-        with ws._lock:
-            ws.store.connection.backup(dst)
-        dst.close()
-        members: list[tuple[Path, str]] = [(snap, "cases.sqlite"), (ws.root / "incman-workspace.json", "incman-workspace.json")]
+        stage = Path(tmp)
+        members: list[tuple[Path, str]] = []
         anchor_rel = "anchors/anchors.jsonl"
         if ws.anchor_path.exists():
             try:
                 anchor_rel = str(ws.anchor_path.relative_to(ws.root))
             except ValueError:
                 anchor_rel = "anchors/external-anchors.jsonl"
-            members.append((ws.anchor_path, anchor_rel))
-        for sub in ("evidence", "playbooks"):
-            for p in sorted((ws.root / sub).rglob("*")):
-                if p.is_file() and not p.name.startswith(".incoming-"):
-                    members.append((p, str(p.relative_to(ws.root))))
+        with ws._lock, ws.store.transaction():
+            src = sqlite3.connect(f"{Path(ws.store.path).resolve().as_uri()}?mode=ro", uri=True)
+            dst = sqlite3.connect(stage / "cases.sqlite")
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+                src.close()
+            members.append((stage / "cases.sqlite", "cases.sqlite"))
+            shutil.copyfile(ws.root / "incman-workspace.json", stage / "incman-workspace.json")
+            members.append((stage / "incman-workspace.json", "incman-workspace.json"))
+            if ws.anchor_path.exists():
+                (stage / "anchors").mkdir()
+                shutil.copyfile(ws.anchor_path, stage / "anchors" / "anchors.jsonl")
+                members.append((stage / "anchors" / "anchors.jsonl", anchor_rel))
+            for p in sorted((ws.root / "playbooks").rglob("*")):
+                if p.is_file():
+                    rel = p.relative_to(ws.root)
+                    (stage / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(p, stage / rel)
+                    members.append((stage / rel, str(rel)))
+        problems = _snapshot_problems(stage / "cases.sqlite", stage / "anchors" / "anchors.jsonl")
+        if problems:
+            raise WorkspaceError("backup snapshot is inconsistent, nothing written: " + "; ".join(problems[:3]))
+        for p in sorted((ws.root / "evidence").iterdir()):
+            if p.is_file() and not p.name.startswith(".incoming-"):
+                members.append((p, f"evidence/{p.name}"))
         if include_keys and ws.config.mac_key_path:
-            key = ws._resolve(ws.config.mac_key_path)
-            members.append((key, "keys/mac.key"))
+            members.append((ws._resolve(ws.config.mac_key_path), "keys/mac.key"))
+        cases = sqlite3.connect(stage / "cases.sqlite").execute("SELECT COUNT(DISTINCT case_id) FROM events").fetchone()[0]
         manifest = {
             "format": "incman-backup/v1", "incman_version": __version__, "created_at": ws.now(), "workspace": ws.config.name,
-            "keys_included": include_keys, "cases": len(ws.case_ids()),
+            "keys_included": include_keys, "cases": cases,
             "files": {name: _sha(path) for path, name in members},
         }
         fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "wb") as raw, tarfile.open(fileobj=raw, mode="w:gz") as tar:
-            for path, name in members:
-                tar.add(path, arcname=name, recursive=False)
-            data = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
-            info = tarfile.TarInfo("backup-manifest.json")
-            info.size, info.mode = len(data), 0o600
-            tar.addfile(info, io.BytesIO(data))
+        try:
+            with os.fdopen(fd, "wb") as raw, tarfile.open(fileobj=raw, mode="w:gz") as tar:
+                for path, name in members:
+                    tar.add(path, arcname=name, recursive=False)
+                data = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+                info = tarfile.TarInfo("backup-manifest.json")
+                info.size, info.mode = len(data), 0o600
+                tar.addfile(info, io.BytesIO(data))
+            _check_archive(out, manifest)
+        except BaseException:
+            out.unlink(missing_ok=True)
+            raise
     return manifest
 
 
+def _snapshot_problems(db: Path, anchors: Path) -> list[str]:
+    """Every anchor line must name a record of the snapshot with the same hash."""
+    conn = sqlite3.connect(db)
+    try:
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            return ["SQLite integrity_check failed"]
+        out = []
+        if anchors.exists():
+            for n, line in enumerate(anchors.read_text(encoding="utf-8").splitlines(), start=1):
+                if not line.strip():
+                    continue
+                a = json.loads(line)
+                row = conn.execute("SELECT hash FROM events WHERE case_id = ? AND seq = ?", (a["case_id"], a["seq"])).fetchone()
+                if row is None or row[0] != a["hash"]:
+                    out.append(f"anchor line {n} ({a['case_id']} seq {a['seq']}) has no matching record")
+        return out
+    finally:
+        conn.close()
+
+
+def _check_archive(archive: Path, manifest: dict[str, Any]) -> None:
+    with tarfile.open(archive, "r:gz") as tar:
+        seen = set()
+        for m in tar.getmembers():
+            if m.name == "backup-manifest.json":
+                continue
+            f = tar.extractfile(m)
+            h = hashlib.sha256()
+            while block := f.read(1 << 20):
+                h.update(block)
+            if manifest["files"].get(m.name) != h.hexdigest():
+                raise WorkspaceError(f"backup self-check failed for {m.name}")
+            seen.add(m.name)
+    if seen != set(manifest["files"]):
+        raise WorkspaceError("backup self-check failed: archive and manifest list different files")
+
+
 def restore(archive: str | Path, to: str | Path) -> dict[str, Any]:
+    """Restore into a new or empty directory; on any failure the directory is removed again."""
     to = Path(to)
     if to.exists() and any(to.iterdir()):
         raise WorkspaceError(f"{to} exists and is not empty")
+    created = not to.exists()
     to.mkdir(parents=True, exist_ok=True)
+    try:
+        return _restore_into(Path(archive), to)
+    except BaseException:
+        shutil.rmtree(to, ignore_errors=True)
+        if not created:
+            to.mkdir()
+        raise
+
+
+def _restore_into(archive: Path, to: Path) -> dict[str, Any]:
     os.chmod(to, 0o700)
     with tarfile.open(archive, "r:gz") as tar:
         tar.extractall(to, filter="data")  # refuses absolute paths, .. and links out of the target
