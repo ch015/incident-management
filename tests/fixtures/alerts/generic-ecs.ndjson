@@ -1,0 +1,5 @@
+{"@timestamp": "2026-03-03T01:00:00Z", "rule": {"name": "Example Impossible Travel", "id": "R-1"}, "event": {"severity": 3}, "host": {"name": "vpn.corp.example"}, "user": {"name": "dave"}, "tags": ["identity"]}
+{"@timestamp": 1772499660000, "rule": {"name": "Example MFA Fatigue"}, "event": {"severity": "high"}, "host": {"name": "vpn.corp.example"}, "user": {"name": "dave"}}
+{"@timestamp": "2026-03-03T01:02:00", "rule": {"name": "Example New Device"}, "host": {"name": "vpn.corp.example"}}
+not json
+{"nothing": "here"}

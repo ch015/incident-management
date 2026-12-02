@@ -1,0 +1,175 @@
+[
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "name": "Example Credential Dump Pattern",
+    "timestamp": "2026-03-01T10:00:00.123456700+00:00",
+    "authors": [
+      "Example Author"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "falsepositives": [
+      "Unknown"
+    ],
+    "id": "00000000-0000-4000-8000-000000000001",
+    "logsource": {
+      "product": "windows",
+      "service": "security"
+    },
+    "references": [],
+    "tags": [
+      "attack.credential-access",
+      "attack.t1003"
+    ],
+    "document": {
+      "kind": "evtx",
+      "path": "/samples/host1.evtx",
+      "data": {
+        "Event": {
+          "EventData": {
+            "SubjectUserName": "alice",
+            "IpAddress": "192.0.2.10"
+          },
+          "System": {
+            "EventID": 4656,
+            "Channel": "Security",
+            "Computer": "ws01.corp.example",
+            "EventRecordID": 1001,
+            "TimeCreated_attributes": {
+              "SystemTime": "2026-03-01T10:00:00.123456700Z"
+            }
+          }
+        },
+        "Event_attributes": {
+          "xmlns": "http://schemas.microsoft.com/win/2004/08/events/event"
+        }
+      }
+    }
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "name": "Example Suspicious Service Install",
+    "timestamp": "2026-03-01T10:05:00.000000000+00:00",
+    "authors": [
+      "Example Author"
+    ],
+    "level": "critical",
+    "source": "sigma",
+    "status": "test",
+    "falsepositives": [
+      "Unknown"
+    ],
+    "id": "00000000-0000-4000-8000-000000000002",
+    "logsource": {
+      "product": "windows",
+      "service": "security"
+    },
+    "references": [],
+    "tags": [
+      "attack.credential-access",
+      "attack.t1003"
+    ],
+    "document": {
+      "kind": "evtx",
+      "path": "/samples/host2.evtx",
+      "data": {
+        "Event": {
+          "EventData": {
+            "SubjectUserName": "SYSTEM",
+            "IpAddress": "192.0.2.10"
+          },
+          "System": {
+            "EventID": 7045,
+            "Channel": "Security",
+            "Computer": "ws01.corp.example",
+            "EventRecordID": 1002,
+            "TimeCreated_attributes": {
+              "SystemTime": "2026-03-01T10:05:00.000000000Z"
+            }
+          }
+        },
+        "Event_attributes": {
+          "xmlns": "http://schemas.microsoft.com/win/2004/08/events/event"
+        }
+      }
+    }
+  },
+  {
+    "group": "Sigma",
+    "kind": "aggregate",
+    "name": "Example Many Failed Logons",
+    "timestamp": "2026-03-01T12:00:00+00:00",
+    "authors": [
+      "Example Author"
+    ],
+    "level": "medium",
+    "source": "sigma",
+    "status": "test",
+    "falsepositives": [
+      "Unknown"
+    ],
+    "id": "00000000-0000-4000-8000-000000000004",
+    "logsource": {
+      "product": "windows",
+      "service": "security"
+    },
+    "references": [],
+    "tags": [
+      "attack.credential-access",
+      "attack.t1003"
+    ],
+    "documents": [
+      {
+        "kind": "evtx",
+        "path": "/samples/host4.evtx",
+        "data": {
+          "Event": {
+            "EventData": {
+              "SubjectUserName": "carol",
+              "IpAddress": "192.0.2.10"
+            },
+            "System": {
+              "EventID": 4625,
+              "Channel": "Security",
+              "Computer": "dc01.corp.example",
+              "EventRecordID": 3001,
+              "TimeCreated_attributes": {
+                "SystemTime": "2026-03-01T12:00:00Z"
+              }
+            }
+          },
+          "Event_attributes": {
+            "xmlns": "http://schemas.microsoft.com/win/2004/08/events/event"
+          }
+        }
+      },
+      {
+        "kind": "evtx",
+        "path": "/samples/host4.evtx",
+        "data": {
+          "Event": {
+            "EventData": {
+              "SubjectUserName": "carol",
+              "IpAddress": "192.0.2.10"
+            },
+            "System": {
+              "EventID": 4625,
+              "Channel": "Security",
+              "Computer": "dc01.corp.example",
+              "EventRecordID": 3001,
+              "TimeCreated_attributes": {
+                "SystemTime": "2026-03-01T12:00:00Z"
+              }
+            }
+          },
+          "Event_attributes": {
+            "xmlns": "http://schemas.microsoft.com/win/2004/08/events/event"
+          }
+        }
+      }
+    ]
+  }
+]
